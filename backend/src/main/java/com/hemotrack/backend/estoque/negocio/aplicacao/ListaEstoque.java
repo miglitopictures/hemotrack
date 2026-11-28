@@ -1,4 +1,4 @@
-package com.hemotrack.backend.service;
+package com.hemotrack.backend.estoque.negocio.aplicacao;
 
 import java.util.Objects;
 import java.util.Optional;

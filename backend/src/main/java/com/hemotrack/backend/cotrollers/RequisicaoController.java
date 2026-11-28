@@ -14,9 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import org.springframework.web.bind.annotation.PatchMapping;
 import com.hemotrack.backend.model.requisicao.dto.AlocacaoRequest;
-import com.hemotrack.backend.model.sangue.Hemocomponente;
 import com.hemotrack.backend.service.SelecaoService;
-
+import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
 import com.hemotrack.backend.model.requisicao.Requisicao;
 import com.hemotrack.backend.model.requisicao.dto.RecusaRequest;
 import com.hemotrack.backend.service.RequisicaoService;

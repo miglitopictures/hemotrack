@@ -1,4 +1,4 @@
-package com.hemotrack.backend.model.sangue;
+package com.hemotrack.backend.estoque.negocio.dominio;
 
 import java.time.Instant;
 import java.time.LocalDate;

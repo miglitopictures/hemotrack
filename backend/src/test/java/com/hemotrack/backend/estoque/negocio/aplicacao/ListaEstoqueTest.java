@@ -8,7 +8,7 @@
  * Ela espelha src/main/java/com/hemotrack/backend/service/, onde está
  * ListaEstoque.java.
  */
-package com.hemotrack.backend.service;
+package com.hemotrack.backend.estoque.negocio.aplicacao;
 
 /*
  * >>> IMPORTAÇÕES <<<
@@ -32,6 +32,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+
+import com.hemotrack.backend.estoque.negocio.aplicacao.ListaEstoque;
 
 /**
  * Testes unitários da estrutura de dados ListaEstoque (lista encadeada).

@@ -1,4 +1,4 @@
-package com.hemotrack.backend.service;
+package com.hemotrack.backend.estoque.negocio.aplicacao;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -20,11 +20,11 @@ import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.DadosInvalidosException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
-import com.hemotrack.backend.model.sangue.Hemocomponente;
-import com.hemotrack.backend.model.sangue.StatusHemocomponente;
-import com.hemotrack.backend.model.sangue.dto.HemocomponenteRequest;
-import com.hemotrack.backend.model.sangue.dto.HemocomponenteResponse;
-import com.hemotrack.backend.repositories.HemocomponenteRepository;
+import com.hemotrack.backend.estoque.apresentacao.HemocomponenteRequest;
+import com.hemotrack.backend.estoque.apresentacao.HemocomponenteResponse;
+import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
+import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
+import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 
 /**
  * HU02: estoque de hemocomponentes. O hemocentro cadastra bolsas (nascem DISPONIVEL) e ve o

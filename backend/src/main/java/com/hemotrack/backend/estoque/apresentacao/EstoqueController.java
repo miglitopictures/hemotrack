@@ -1,4 +1,4 @@
-package com.hemotrack.backend.cotrollers;
+package com.hemotrack.backend.estoque.apresentacao;
 
 import java.net.URI;
 import java.util.List;
@@ -13,9 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.hemotrack.backend.acesso.negocio.dominio.UsuarioAutenticado;
-import com.hemotrack.backend.model.sangue.dto.HemocomponenteRequest;
-import com.hemotrack.backend.model.sangue.dto.HemocomponenteResponse;
-import com.hemotrack.backend.service.EstoqueService;
+import com.hemotrack.backend.estoque.negocio.aplicacao.EstoqueService;
 
 import jakarta.validation.Valid;
 

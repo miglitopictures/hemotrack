@@ -1,11 +1,11 @@
-package com.hemotrack.backend.repositories;
+package com.hemotrack.backend.estoque.dados;
 
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import com.hemotrack.backend.model.sangue.Hemocomponente;
-import com.hemotrack.backend.model.sangue.StatusHemocomponente;
+import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
+import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 
 public interface HemocomponenteRepository extends JpaRepository<Hemocomponente, Long> {
 

@@ -26,12 +26,12 @@ import com.hemotrack.backend.acesso.negocio.dominio.Usuario;
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
+import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
+import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
+import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 import com.hemotrack.backend.model.requisicao.Prioridade;
 import com.hemotrack.backend.model.requisicao.Requisicao;
 import com.hemotrack.backend.model.requisicao.StatusRequisicao;
-import com.hemotrack.backend.model.sangue.Hemocomponente;
-import com.hemotrack.backend.model.sangue.StatusHemocomponente;
-import com.hemotrack.backend.repositories.HemocomponenteRepository;
 import com.hemotrack.backend.repositories.RequisicaoRepository;
 
 /**

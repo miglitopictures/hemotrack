@@ -1,4 +1,4 @@
-package com.hemotrack.backend.model.sangue.dto;
+package com.hemotrack.backend.estoque.apresentacao;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -6,9 +6,9 @@ import java.time.temporal.ChronoUnit;
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
-import com.hemotrack.backend.model.sangue.Hemocomponente;
-import com.hemotrack.backend.model.sangue.SituacaoBolsa;
-import com.hemotrack.backend.model.sangue.StatusHemocomponente;
+import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
+import com.hemotrack.backend.estoque.negocio.dominio.SituacaoBolsa;
+import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 
 /**
  * HU02: bolsa como aparece no estoque.

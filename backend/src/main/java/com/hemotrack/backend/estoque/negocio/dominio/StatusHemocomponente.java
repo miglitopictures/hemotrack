@@ -1,4 +1,4 @@
-package com.hemotrack.backend.model.sangue;
+package com.hemotrack.backend.estoque.negocio.dominio;
 
 public enum StatusHemocomponente {
     DISPONIVEL,   // no estoque, pode ser alocado.

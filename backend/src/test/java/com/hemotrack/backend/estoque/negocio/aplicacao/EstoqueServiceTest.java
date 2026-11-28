@@ -1,4 +1,4 @@
-package com.hemotrack.backend.service;
+package com.hemotrack.backend.estoque.negocio.aplicacao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -35,12 +35,13 @@ import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.DadosInvalidosException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
-import com.hemotrack.backend.model.sangue.Hemocomponente;
-import com.hemotrack.backend.model.sangue.SituacaoBolsa;
-import com.hemotrack.backend.model.sangue.StatusHemocomponente;
-import com.hemotrack.backend.model.sangue.dto.HemocomponenteRequest;
-import com.hemotrack.backend.model.sangue.dto.HemocomponenteResponse;
-import com.hemotrack.backend.repositories.HemocomponenteRepository;
+import com.hemotrack.backend.estoque.apresentacao.HemocomponenteRequest;
+import com.hemotrack.backend.estoque.apresentacao.HemocomponenteResponse;
+import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
+import com.hemotrack.backend.estoque.negocio.aplicacao.EstoqueService;
+import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
+import com.hemotrack.backend.estoque.negocio.dominio.SituacaoBolsa;
+import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 
 /**
  * HU02: o hemocentro cadastra e visualiza as bolsas do seu estoque.
