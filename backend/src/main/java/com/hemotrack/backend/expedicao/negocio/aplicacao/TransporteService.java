@@ -7,13 +7,11 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
 import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
 import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
-import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
 /**
  * HU08: transporte do lote. O hemocentro despacha (ALOCADA -> EM_TRANSITO) e o hospital
@@ -34,19 +32,17 @@ public class TransporteService {
         this.relogio = relogio;
     }
 
-    // despacha o lote: so depois que as bolsas foram selecionadas (HU06).
+        // despacha o lote: a raiz confere a I2 (so ALOCADA) antes de qualquer bolsa mudar.
     @Transactional
     public Requisicao enviar(Long requisicaoId) {
-        Requisicao requisicao = buscarComStatus(requisicaoId, StatusRequisicao.ALOCADA);
+        Requisicao requisicao = buscar(requisicaoId);
+        requisicao.despachar(Instant.now(relogio));
 
         List<Hemocomponente> bolsas = hemocomponenteRepository.findByRequisicaoAlocadaId(requisicaoId);
         for (Hemocomponente bolsa : bolsas) {
             bolsa.setEmTransito(true);
         }
         hemocomponenteRepository.saveAll(bolsas);
-
-        requisicao.setStatus(StatusRequisicao.EM_TRANSITO);
-        requisicao.setDataEnvio(Instant.now(relogio));
         return requisicaoRepository.save(requisicao);
     }
 
@@ -54,7 +50,8 @@ public class TransporteService {
     // as bolsas passam para o estoque do hospital e continuam RESERVADAS ate a transfusao.
     @Transactional
     public Requisicao receber(Long requisicaoId) {
-        Requisicao requisicao = buscarComStatus(requisicaoId, StatusRequisicao.EM_TRANSITO);
+        Requisicao requisicao = buscar(requisicaoId);
+        requisicao.confirmarRecebimento(Instant.now(relogio));
 
         List<Hemocomponente> bolsas = hemocomponenteRepository.findByRequisicaoAlocadaId(requisicaoId);
         for (Hemocomponente bolsa : bolsas) {
@@ -62,26 +59,17 @@ public class TransporteService {
             bolsa.setInstituicaoAtualId(requisicao.getHospitalId());
         }
         hemocomponenteRepository.saveAll(bolsas);
-
-        requisicao.setStatus(StatusRequisicao.ATENDIDA);
-        requisicao.setDataEntrega(Instant.now(relogio));
         return requisicaoRepository.save(requisicao);
     }
 
     // bolsas reservadas para a requisicao (o lote), em qualquer etapa
     public List<Hemocomponente> listarBolsas(Long requisicaoId) {
-        requisicaoRepository.findById(requisicaoId)
-            .orElseThrow(NaoEncontradoException::requisicao);
+        buscar(requisicaoId);
         return hemocomponenteRepository.findByRequisicaoAlocadaId(requisicaoId);
     }
 
-    private Requisicao buscarComStatus(Long requisicaoId, StatusRequisicao esperado) {
-        Requisicao requisicao = requisicaoRepository.findById(requisicaoId)
+    private Requisicao buscar(Long requisicaoId) {
+        return requisicaoRepository.findById(requisicaoId)
             .orElseThrow(NaoEncontradoException::requisicao);
-
-        if (requisicao.getStatus() != esperado) {
-            throw ConflitoException.transicaoInvalida("Requisição precisa estar " + esperado + " (está " + requisicao.getStatus() + ")");
-        }
-        return requisicao;
     }
 }
