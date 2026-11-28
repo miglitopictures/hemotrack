@@ -8,9 +8,9 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-import com.hemotrack.backend.model.usuario.Papel;
-import com.hemotrack.backend.model.usuario.Usuario;
-import com.hemotrack.backend.repositories.UsuarioRepository;
+import com.hemotrack.backend.acesso.dados.UsuarioRepository;
+import com.hemotrack.backend.acesso.negocio.dominio.Papel;
+import com.hemotrack.backend.acesso.negocio.dominio.Usuario;
 
 @Component 
 public class SeedAdminSistema implements ApplicationRunner{

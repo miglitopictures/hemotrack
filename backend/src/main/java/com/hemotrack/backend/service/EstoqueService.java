@@ -10,21 +10,21 @@ import java.util.Locale;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
+import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
+import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.Papel;
+import com.hemotrack.backend.acesso.negocio.dominio.StatusInstituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.TipoInstituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.UsuarioAutenticado;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.DadosInvalidosException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
-import com.hemotrack.backend.model.instituicao.Instituicao;
-import com.hemotrack.backend.model.instituicao.StatusInstituicao;
-import com.hemotrack.backend.model.instituicao.TipoInstituicao;
 import com.hemotrack.backend.model.sangue.Hemocomponente;
 import com.hemotrack.backend.model.sangue.StatusHemocomponente;
 import com.hemotrack.backend.model.sangue.dto.HemocomponenteRequest;
 import com.hemotrack.backend.model.sangue.dto.HemocomponenteResponse;
-import com.hemotrack.backend.model.usuario.Papel;
-import com.hemotrack.backend.model.usuario.UsuarioAutenticado;
 import com.hemotrack.backend.repositories.HemocomponenteRepository;
-import com.hemotrack.backend.repositories.InstituicaoRepository;
 
 /**
  * HU02: estoque de hemocomponentes. O hemocentro cadastra bolsas (nascem DISPONIVEL) e ve o

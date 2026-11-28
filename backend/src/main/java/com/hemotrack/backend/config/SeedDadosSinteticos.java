@@ -16,23 +16,23 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
+import com.hemotrack.backend.acesso.dados.UsuarioRepository;
+import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.Papel;
+import com.hemotrack.backend.acesso.negocio.dominio.StatusInstituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.TipoInstituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.Usuario;
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
-import com.hemotrack.backend.model.instituicao.Instituicao;
-import com.hemotrack.backend.model.instituicao.StatusInstituicao;
-import com.hemotrack.backend.model.instituicao.TipoInstituicao;
 import com.hemotrack.backend.model.requisicao.Prioridade;
 import com.hemotrack.backend.model.requisicao.Requisicao;
 import com.hemotrack.backend.model.requisicao.StatusRequisicao;
 import com.hemotrack.backend.model.sangue.Hemocomponente;
 import com.hemotrack.backend.model.sangue.StatusHemocomponente;
-import com.hemotrack.backend.model.usuario.Papel;
-import com.hemotrack.backend.model.usuario.Usuario;
 import com.hemotrack.backend.repositories.HemocomponenteRepository;
-import com.hemotrack.backend.repositories.InstituicaoRepository;
 import com.hemotrack.backend.repositories.RequisicaoRepository;
-import com.hemotrack.backend.repositories.UsuarioRepository;
 
 /**
  * HU09: dados sinteticos de demonstracao (instituicoes, bolsas e requisicoes em todas as etapas).

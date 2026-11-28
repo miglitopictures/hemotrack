@@ -23,14 +23,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
+import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.TipoInstituicao;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
-import com.hemotrack.backend.model.instituicao.Instituicao;
-import com.hemotrack.backend.model.instituicao.TipoInstituicao;
 import com.hemotrack.backend.model.requisicao.Requisicao;
 import com.hemotrack.backend.model.requisicao.StatusRequisicao;
 import com.hemotrack.backend.model.requisicao.dto.MonitoramentoResponse;
 import com.hemotrack.backend.model.requisicao.dto.MonitoramentoResponse.LeituraTemperatura;
-import com.hemotrack.backend.repositories.InstituicaoRepository;
 import com.hemotrack.backend.repositories.RequisicaoRepository;
 
 /**

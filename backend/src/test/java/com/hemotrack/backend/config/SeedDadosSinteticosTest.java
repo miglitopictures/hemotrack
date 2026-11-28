@@ -11,16 +11,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
+import com.hemotrack.backend.acesso.dados.UsuarioRepository;
+import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.StatusInstituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.Usuario;
 import com.hemotrack.backend.model.indicadores.dto.IndicadoresResponse;
-import com.hemotrack.backend.model.instituicao.Instituicao;
-import com.hemotrack.backend.model.instituicao.StatusInstituicao;
 import com.hemotrack.backend.model.requisicao.Requisicao;
 import com.hemotrack.backend.model.requisicao.StatusRequisicao;
-import com.hemotrack.backend.model.usuario.Usuario;
 import com.hemotrack.backend.repositories.HemocomponenteRepository;
-import com.hemotrack.backend.repositories.InstituicaoRepository;
 import com.hemotrack.backend.repositories.RequisicaoRepository;
-import com.hemotrack.backend.repositories.UsuarioRepository;
 import com.hemotrack.backend.service.IndicadoresService;
 import com.hemotrack.backend.service.MonitoramentoService;
 

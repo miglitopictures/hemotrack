@@ -8,11 +8,11 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.hemotrack.backend.model.instituicao.Instituicao;
+import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
+import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
 import com.hemotrack.backend.model.requisicao.Requisicao;
 import com.hemotrack.backend.model.requisicao.StatusRequisicao;
 import com.hemotrack.backend.model.requisicao.dto.RotaResponse;
-import com.hemotrack.backend.repositories.InstituicaoRepository;
 import com.hemotrack.backend.repositories.RequisicaoRepository;
 
 /**
