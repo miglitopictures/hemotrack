@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.time.Instant;
 import java.util.List;
 
 import com.hemotrack.backend.compartilhado.Validade;
@@ -46,6 +47,14 @@ class RequisicaoTest {
     private BolsaReservada bolsa(Long id, TipoSanguineo tipoSanguineo, double ml, int diasParaVencer) {
         return new BolsaReservada(id, HEMOCENTRO, TipoHemocomponente.HEMACIAS, tipoSanguineo,
                                   new Volume(ml), new Validade(HOJE.plusDays(diasParaVencer)));
+    }
+
+    private static final Instant AGORA = Instant.parse("2026-12-01T10:00:00Z");
+
+    private Requisicao requisicaoAlocada() {
+        Requisicao requisicao = requisicaoAceita();
+        requisicao.alocar(List.of(bolsa(1L, O_NEGATIVO, 300, 10)), HOJE);
+        return requisicao;
     }
 
     // ---------- criar ----------
@@ -242,6 +251,60 @@ class RequisicaoTest {
             .isInstanceOf(ConflitoException.class)
             .hasMessage("Hemocomponente 1 não pertence ao hemocentro da requisição");
         assertThat(requisicao.getStatus()).isEqualTo(StatusRequisicao.ACEITA);
+    }
+
+    // ---------- despachar e confirmarRecebimento (I2) ----------
+
+    @Test
+    void despachar_requisicaoAlocada_ficaEmTransitoComDataDeEnvio() {
+        Requisicao requisicao = requisicaoAlocada();
+
+        requisicao.despachar(AGORA);
+
+        assertThat(requisicao.getStatus()).isEqualTo(StatusRequisicao.EM_TRANSITO);
+        assertThat(requisicao.getDataEnvio()).isEqualTo(AGORA);
+    }
+
+    @Test
+    void despachar_requisicaoNaoAlocada_conflito() {
+        Requisicao requisicao = requisicaoAceita();
+
+        assertThatThrownBy(() -> requisicao.despachar(AGORA))
+            .isInstanceOf(ConflitoException.class)
+            .hasMessage("Requisição precisa estar ALOCADA (está ACEITA)");
+        assertThat(requisicao.getDataEnvio()).isNull();
+    }
+
+    @Test
+    void confirmarRecebimento_requisicaoEmTransito_ficaAtendidaComDataDeEntrega() {
+        Requisicao requisicao = requisicaoAlocada();
+        requisicao.despachar(AGORA);
+        Instant chegada = AGORA.plusSeconds(3600);
+
+        requisicao.confirmarRecebimento(chegada);
+
+        assertThat(requisicao.getStatus()).isEqualTo(StatusRequisicao.ATENDIDA);
+        assertThat(requisicao.getDataEntrega()).isEqualTo(chegada);
+    }
+
+    @Test
+    void confirmarRecebimento_requisicaoNaoEmTransito_conflito() {
+        Requisicao requisicao = requisicaoAlocada();
+
+        assertThatThrownBy(() -> requisicao.confirmarRecebimento(AGORA))
+            .isInstanceOf(ConflitoException.class)
+            .hasMessage("Requisição precisa estar EM_TRANSITO (está ALOCADA)");
+    }
+
+    // I2: depois de despachado, o lote ja saiu; nao se cancela mais
+    @Test
+    void cancelar_requisicaoEmTransito_conflito() {
+        Requisicao requisicao = requisicaoAlocada();
+        requisicao.despachar(AGORA);
+
+        assertThatThrownBy(requisicao::cancelar)
+            .isInstanceOf(ConflitoException.class)
+            .hasMessage("Requisição não pode ser cancelada (está EM_TRANSITO)");
     }
 
     // ---------- cancelar (I2: de ABERTA, ACEITA ou ALOCADA) ----------
