@@ -16,10 +16,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.observation.ObservationRegistry;
+
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
+import com.hemotrack.backend.config.TelemetriaService;
 import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
+import com.hemotrack.backend.estoque.negocio.aplicacao.BolsasDoEstoque;
 import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 import com.hemotrack.backend.indicadores.apresentacao.IndicadoresResponse;
@@ -27,6 +32,7 @@ import com.hemotrack.backend.indicadores.apresentacao.IndicadoresResponse.Demand
 import com.hemotrack.backend.indicadores.apresentacao.IndicadoresResponse.EstoqueTipoSanguineo;
 import com.hemotrack.backend.indicadores.negocio.aplicacao.IndicadoresService;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.aplicacao.RequisicaoService;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 import com.hemotrack.backend.requisicao.negocio.dominio.RequisicaoDeTeste;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
@@ -51,7 +57,10 @@ class IndicadoresServiceTest {
 
     @BeforeEach
     void montarService() {
-        service = new IndicadoresService(requisicaoRepository, hemocomponenteRepository,
+        // Requisicao e Estoque de verdade sobre os repositorios falsos
+        RequisicaoService requisicoes = new RequisicaoService(requisicaoRepository,
+            new TelemetriaService(new SimpleMeterRegistry(), ObservationRegistry.create()));
+        service = new IndicadoresService(requisicoes, new BolsasDoEstoque(hemocomponenteRepository),
             Clock.fixed(AGORA, ZoneOffset.UTC));
     }
 

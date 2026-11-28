@@ -13,13 +13,13 @@ import org.springframework.stereotype.Service;
 
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
-import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
-import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
-import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
+import com.hemotrack.backend.compartilhado.Validade;
+import com.hemotrack.backend.estoque.negocio.aplicacao.BolsaDoEstoque;
+import com.hemotrack.backend.estoque.negocio.aplicacao.BolsasDoEstoque;
 import com.hemotrack.backend.indicadores.apresentacao.IndicadoresResponse;
 import com.hemotrack.backend.indicadores.apresentacao.IndicadoresResponse.DemandaComponente;
 import com.hemotrack.backend.indicadores.apresentacao.IndicadoresResponse.EstoqueTipoSanguineo;
-import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.aplicacao.RequisicaoService;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
@@ -36,15 +36,16 @@ public class IndicadoresService {
     // mesma ordem dos graficos do front
     private static final List<String> TIPOS_SANGUINEOS = List.of("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-");
 
-    private final RequisicaoRepository requisicaoRepository;
-    private final HemocomponenteRepository hemocomponenteRepository;
+    // so le: Requisicao e Estoque pelas interfaces publicas deles, nao pelos repositorios
+    private final RequisicaoService requisicoes;
+    private final BolsasDoEstoque estoque;
     private final Clock relogio;
 
-    public IndicadoresService(RequisicaoRepository requisicaoRepository,
-                              HemocomponenteRepository hemocomponenteRepository,
+    public IndicadoresService(RequisicaoService requisicoes,
+                              BolsasDoEstoque estoque,
                               Clock relogio) {
-        this.requisicaoRepository = requisicaoRepository;
-        this.hemocomponenteRepository = hemocomponenteRepository;
+        this.requisicoes = requisicoes;
+        this.estoque = estoque;
         this.relogio = relogio;
     }
 
@@ -61,12 +62,12 @@ public class IndicadoresService {
         }
 
         LocalDate limiteVencimento = hoje.plusDays(DIAS_PARA_VENCIMENTO);
-        for (Hemocomponente bolsa : hemocomponenteRepository.findByStatus(StatusHemocomponente.DISPONIVEL)) {
-            if (!bolsa.estaDisponivel(hoje)) {
+        for (BolsaDoEstoque bolsa : estoque.disponiveis()) {
+            if (new Validade(bolsa.dataValidade()).venceuEm(hoje)) {
                 continue; // vencida
             }
             disponiveis++;
-            if (!bolsa.getDataValidade().isAfter(limiteVencimento)) {
+            if (!bolsa.dataValidade().isAfter(limiteVencimento)) {
                 vencendo++;
             }
             porTipoSanguineo.merge(tipoSanguineo(bolsa), 1L, Long::sum);
@@ -88,7 +89,7 @@ public class IndicadoresService {
             atendidos.put(componente, 0L);
         }
 
-        for (Requisicao requisicao : requisicaoRepository.findAll()) {
+        for (Requisicao requisicao : requisicoes.todas()) {
             StatusRequisicao status = requisicao.getStatus();
             if (status == StatusRequisicao.ABERTA) {
                 pendentes++;
@@ -128,8 +129,8 @@ public class IndicadoresService {
     }
 
     // ABO + Rh, no formato do front: "O-", "AB+"
-    private static String tipoSanguineo(Hemocomponente bolsa) {
-        String sinal = bolsa.getRh() == FatorRh.POSITIVO ? "+" : "-";
-        return bolsa.getAbo().name() + sinal;
+    private static String tipoSanguineo(BolsaDoEstoque bolsa) {
+        String sinal = bolsa.rh() == FatorRh.POSITIVO ? "+" : "-";
+        return bolsa.abo().name() + sinal;
     }
 }
