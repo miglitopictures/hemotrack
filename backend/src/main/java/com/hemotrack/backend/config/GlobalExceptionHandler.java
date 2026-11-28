@@ -8,6 +8,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -18,6 +19,8 @@ import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.CredenciaisInvalidasException;
 import com.hemotrack.backend.compartilhado.excecoes.DadosInvalidosException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
+import com.hemotrack.backend.compartilhado.excecoes.NaoProcessavelException;
+import com.hemotrack.backend.compartilhado.excecoes.RegraVioladaException;
 
 @Order (Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice
@@ -87,6 +90,22 @@ public class GlobalExceptionHandler {
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problema.setType(URI.create(BASE_TIPO + ex.getCodigo()));
         problema.setTitle(ex.getTitulo());        
+        return problema;
+    }
+
+    @ExceptionHandler (RegraVioladaException.class)
+    public ProblemDetail tratarRegraViolada(RegraVioladaException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problema.setType(URI.create(BASE_TIPO + ex.getCodigo()));
+        problema.setTitle(ex.getTitulo());
+        return problema;
+    }
+
+    @ExceptionHandler (NaoProcessavelException.class)
+    public ProblemDetail tratarNaoProcessavel(NaoProcessavelException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(422), ex.getMessage());
+        problema.setType(URI.create(BASE_TIPO + ex.getCodigo()));
+        problema.setTitle(ex.getTitulo());
         return problema;
     }
 

@@ -20,4 +20,14 @@ public class NaoEncontradoException extends RuntimeException{
     public static NaoEncontradoException usuario(Long id) {
         return new NaoEncontradoException("usuario-nao-encontrado", "Usuário não encontrado", "Não existe usuário com o id " + id + " nessa instituição.");
     }
+
+    public static NaoEncontradoException requisicao() {
+        return new NaoEncontradoException("requisicao-nao-encontrada", "Requisição não encontrada",
+                                          "Requisição não encontrada");
+    }
+
+    public static NaoEncontradoException hemocomponente() {
+        return new NaoEncontradoException("hemocomponente-nao-encontrado", "Hemocomponente não encontrado",
+                                          "Hemocomponente não encontrado");
+    }
 }
