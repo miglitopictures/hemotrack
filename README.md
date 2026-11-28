@@ -33,16 +33,28 @@ O Actuator usa a porta interna 8082; `/actuator/**` nao e servido pela porta pub
 
 ## Arquitetura (U2, Parte 3: refatoração DDD)
 
-Backend refatorado para DDD com BDD e TDD: um pacote por bounded context (`acesso`, `estoque`, `requisicao`, `expedicao`, `indicadores`), cada um com `apresentacao`, `negocio/aplicacao`, `negocio/dominio` e `dados`; agregados `Requisicao` e `Bolsa` com invariantes no domínio; cenários Gherkin rodando com Cucumber no `./mvnw clean verify` e teste de fumaça depois do deploy. A API, o banco e as métricas não mudaram.
+Backend refatorado para DDD com BDD e TDD. A API, o banco e as métricas não mudaram.
 
-Detalhes (contextos, fronteiras, agregados, diferenças em relação à Parte 2, testes e evidências): **[`docs/arquitetura/refatoracao-ddd.md`](./docs/arquitetura/refatoracao-ddd.md)**.
-
+- **Contextos:** um pacote por bounded context em `backend/src/main/java/com/hemotrack/backend/`: `acesso`, `estoque`, `requisicao`, `expedicao` e `indicadores` (mais `compartilhado` e `config`).
+- **Camadas:** dentro de cada contexto, `apresentacao/` (controllers e DTOs), `negocio/aplicacao/` (casos de uso e interface pública), `negocio/dominio/` (entidades, objetos de valor e regras) e `dados/` (repositórios). Nenhum contexto acessa o repositório de outro.
+- **Agregados:**
+  - `Requisicao` em [`requisicao/negocio/dominio/`](./backend/src/main/java/com/hemotrack/backend/requisicao/negocio/dominio/Requisicao.java): raiz com as invariantes I1 a I7.
+  - `Bolsa` em [`estoque/negocio/dominio/`](./backend/src/main/java/com/hemotrack/backend/estoque/negocio/dominio/Bolsa.java): reservar, despachar e entregar.
+- **Como rodar os testes:** `cd backend && ./mvnw clean verify` roda os unitários, o cenário Cucumber ([`alocar-bolsa.feature`](./backend/src/test/resources/features/alocar-bolsa.feature)) e o teste de arquitetura. O relatório do Cucumber fica em `backend/target/cucumber-report.html`.
+- **Spec (SDD):** [`specs/requisicao/alocar-bolsa-compativel/spec.md`](./specs/requisicao/alocar-bolsa-compativel/spec.md).
+- **Detalhes e diferenças em relação à Parte 2:** [`docs/arquitetura/refatoracao-ddd.md`](./docs/arquitetura/refatoracao-ddd.md). Planejamento da Parte 2: [`docs/arquitetura/`](./docs/arquitetura/).
 - **Aplicação:** https://hemotrack-nrbm.onrender.com
 - **API:** https://hemotrack-api-3ns9.onrender.com ([`/health`](https://hemotrack-api-3ns9.onrender.com/health) mostra a versão em produção)
 
 ## Uso de IA (U2, Parte 3)
 
-Claude (Anthropic) usado e declarado conforme a PO-CESAR-021; as decisões e a validação de cada passo foram do grupo. Ver [Uso de IA](./docs/arquitetura/refatoracao-ddd.md#uso-de-ia).
+Declarado conforme a PO-CESAR-021 (categoria Condicionado).
+
+- **Ferramenta:** Claude (Anthropic).
+- **Finalidade:** dividir a refatoração em passos pequenos, rascunhar código e testes de cada passo e revisar os diffs. As decisões de projeto foram do grupo.
+- **Como foi validado:** cada passo passou por leitura do diff, `./mvnw clean verify` local, CI verde no PR, teste de fumaça depois do deploy e conferência manual das telas no frontend.
+
+Mais detalhes em [Uso de IA](./docs/arquitetura/refatoracao-ddd.md#uso-de-ia).
 
 ---
 
