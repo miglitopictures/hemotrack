@@ -22,15 +22,15 @@ import org.mockito.Spy;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.ObservationRegistry;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
+import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
+import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
+import com.hemotrack.backend.compartilhado.excecoes.RegraVioladaException;
 import com.hemotrack.backend.config.TelemetriaService;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
-import com.hemotrack.backend.requisicao.negocio.aplicacao.RequisicaoService;
 import com.hemotrack.backend.requisicao.negocio.dominio.Prioridade;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
@@ -115,11 +115,9 @@ class RequisicaoServiceTest {
         Throwable erro = catchThrowable(() -> service.aceitar(1L,99L));
 
         // verificar
-        assertThat(erro).isInstanceOf(ResponseStatusException.class);
+        assertThat(erro).isInstanceOf(ConflitoException.class).hasMessage("Requisição não está aberta");
 
-        ResponseStatusException erroHttp = (ResponseStatusException) erro;
-        assertThat(erroHttp.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        
+
         verify(repository, never()).save(any()); // lancar o erro nao basta: nada pode ter sido persistido
     }
 
@@ -149,9 +147,7 @@ class RequisicaoServiceTest {
         Throwable erro = catchThrowable(() -> service.buscarPorId(1L));
         
         // verificar
-        assertThat(erro).isInstanceOf(ResponseStatusException.class);
-        ResponseStatusException erroHttp = (ResponseStatusException) erro;
-        assertThat(erroHttp.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(erro).isInstanceOf(NaoEncontradoException.class).hasMessage("Requisição não encontrada");
     }
 
 
@@ -194,9 +190,7 @@ class RequisicaoServiceTest {
         Throwable erro = catchThrowable(() -> service.recusar(motivo, 1L));
         
         // verificar
-        assertThat(erro).isInstanceOf(ResponseStatusException.class);
-        ResponseStatusException erroHttp = (ResponseStatusException) erro;
-        assertThat(erroHttp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(erro).isInstanceOf(RegraVioladaException.class).hasMessage("Motivo da recusa é obrigatório");
         verify(repository, never()).save(any());
     }
 
@@ -213,9 +207,7 @@ class RequisicaoServiceTest {
         Throwable erro = catchThrowable(() -> service.recusar("", 1L)); // motivo vazio de proposito
         
         // verificar
-        assertThat(erro).isInstanceOf(ResponseStatusException.class);
-        ResponseStatusException erroHttp = (ResponseStatusException) erro;
-        assertThat(erroHttp.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(erro).isInstanceOf(ConflitoException.class).hasMessage("Requisição não está aberta");
         verify(repository, never()).save(any());
     }
 
@@ -269,9 +261,8 @@ class RequisicaoServiceTest {
         Throwable erro = catchThrowable(() -> service.atualizar(requisicaoNova, 1L));
 
         // verificar
-        assertThat(erro).isInstanceOf(ResponseStatusException.class);
-        ResponseStatusException erroHttp = (ResponseStatusException) erro;
-        assertThat(erroHttp.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(erro).isInstanceOf(ConflitoException.class).hasMessage("Requisição não está aberta");
+        
         assertThat(requisicaoSalva.getPrioridade()).isEqualTo(Prioridade.NORMAL); // nao mexeu no objeto
         verify(repository, never()).save(any());
     }
@@ -334,9 +325,7 @@ class RequisicaoServiceTest {
         Throwable erro = catchThrowable(() -> service.remover(1L));
 
         // verificar
-        assertThat(erro).isInstanceOf(ResponseStatusException.class);
-        ResponseStatusException erroHttp = (ResponseStatusException) erro;
-        assertThat(erroHttp.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(erro).isInstanceOf(NaoEncontradoException.class).hasMessage("Requisição não encontrada");
         verify(repository, never()).delete(any());
     }
 
@@ -355,9 +344,7 @@ class RequisicaoServiceTest {
         Throwable erro = catchThrowable(() -> service.salvar(requisicao));
 
         // verificar
-        assertThat(erro).isInstanceOf(ResponseStatusException.class);
-        ResponseStatusException erroHttp = (ResponseStatusException) erro;
-        assertThat(erroHttp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(erro).isInstanceOf(RegraVioladaException.class).hasMessage("Volume da requisição deve ser maior que zero");
         verify(repository, never()).save(any());
     }
 
