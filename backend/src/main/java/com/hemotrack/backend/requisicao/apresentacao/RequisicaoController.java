@@ -19,7 +19,6 @@ import com.hemotrack.backend.expedicao.negocio.aplicacao.RotaService;
 import com.hemotrack.backend.expedicao.negocio.aplicacao.TransporteService;
 import com.hemotrack.backend.requisicao.negocio.aplicacao.RequisicaoService;
 import com.hemotrack.backend.requisicao.negocio.aplicacao.SelecaoService;
-import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 
 import jakarta.validation.Valid;
 
@@ -42,38 +41,38 @@ public class RequisicaoController {
 
     // listar todas as requisicoes de trasfusao
     @GetMapping("")
-    List<Requisicao> mostrarTodas(@RequestParam(required = false) Long hospitalId) {
-        return service.listarTodos(hospitalId);
-}
+    List<RequisicaoResponse> mostrarTodas(@RequestParam(required = false) Long hospitalId) {
+        return RequisicaoResponse.de(service.listarTodos(hospitalId));
+    }
 
     // criar nova requisicao
     @PostMapping("")
-    Requisicao criarRequisicao(@Valid @RequestBody Requisicao novaRequisicao) {
-        return service.salvar(novaRequisicao);
+    RequisicaoResponse criarRequisicao(@Valid @RequestBody CriarRequisicaoRequest corpo) {
+        return RequisicaoResponse.de(service.salvar(corpo.paraRequisicao()));
     }
 
     // retorna uma requisicao, com id indicado
     @GetMapping("/{id}")
-    Requisicao mostrarUma(@PathVariable Long id) {
-        return service.buscarPorId(id);
+    RequisicaoResponse mostrarUma(@PathVariable Long id) {
+        return RequisicaoResponse.de(service.buscarPorId(id));
     }
 
-    // atualizar uma requisicao {id}
+    // alterar a prioridade de uma requisicao {id} (so enquanto ABERTA)
     @PutMapping("/{id}")
-    Requisicao atualizarRequisicao(@RequestBody Requisicao novaRequisicao, @PathVariable Long id) {
-        return service.atualizar(novaRequisicao, id);
+    RequisicaoResponse atualizarRequisicao(@Valid @RequestBody AlterarPrioridadeRequest corpo, @PathVariable Long id) {
+        return RequisicaoResponse.de(service.alterarPrioridade(id, corpo.prioridade()));
     }
 
     // aceitar uma requisicao {id}
     @PostMapping("/{id}/aceitar")
-    Requisicao aceitarRequisicao(@PathVariable Long id, @RequestParam Long hemocentroId) {
-    return service.aceitar(id, hemocentroId);
-}
+    RequisicaoResponse aceitarRequisicao(@PathVariable Long id, @RequestParam Long hemocentroId) {
+        return RequisicaoResponse.de(service.aceitar(id, hemocentroId));
+    }
 
     // recusar uma requisicao {id}
-    @PostMapping ("/{id}/recusar")
-    Requisicao recusarRequisicao(@RequestBody RecusaRequest body, @PathVariable Long id) {
-        return service.recusar(body.getMotivoRecusa(), id);
+    @PostMapping("/{id}/recusar")
+    RequisicaoResponse recusarRequisicao(@RequestBody RecusaRequest body, @PathVariable Long id) {
+        return RequisicaoResponse.de(service.recusar(body.getMotivoRecusa(), id));
     }
 
 
@@ -85,8 +84,8 @@ public class RequisicaoController {
 
     // HU06: reserva as bolsas escolhidas e marca a requisicao como ALOCADA
     @PatchMapping("/{id}/alocar")
-    Requisicao alocar(@PathVariable Long id, @Valid @RequestBody AlocacaoRequest body) {
-        return selecaoService.alocar(id, body.hemocomponenteIds());
+    RequisicaoResponse alocar(@PathVariable Long id, @Valid @RequestBody AlocacaoRequest body) {
+        return RequisicaoResponse.de(selecaoService.alocar(id, body.hemocomponenteIds()));
     }
 
     // deletar uma requisicao {id}

@@ -33,6 +33,7 @@ import com.hemotrack.backend.config.TelemetriaService;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.dominio.Prioridade;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
+import com.hemotrack.backend.requisicao.negocio.dominio.RequisicaoDeTeste;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
 @ExtendWith (MockitoExtension.class)
@@ -61,9 +62,8 @@ class RequisicaoServiceTest {
     // o status nao esta no construtor: nasce ABERTA pelo valor padrao do campo no model.
     // cada chamada cria um objeto NOVO (os testes alteram status, volume etc.).
     private Requisicao requisicaoAberta() {
-        Requisicao novaRequisicao = new Requisicao(1L, null, 10L, TipoHemocomponente.HEMACIAS,
-                                                   TipoABO.O, FatorRh.NEGATIVO, 450.0, Prioridade.NORMAL);
-        return novaRequisicao;
+        return RequisicaoDeTeste.aberta(1L, 10L, TipoHemocomponente.HEMACIAS,
+                                        TipoABO.O, FatorRh.NEGATIVO, 450.0, Prioridade.NORMAL);
     }
 
     /*
@@ -106,7 +106,7 @@ class RequisicaoServiceTest {
         
         // preparar
         Requisicao requisicao = requisicaoAberta();
-        requisicao.setStatus(StatusRequisicao.ACEITA); // cenario proibido: ja foi aceita
+        RequisicaoDeTeste.levarPara(requisicao, StatusRequisicao.ACEITA, 7L); // cenario proibido: ja foi aceita
         when(repository.findById(1L)).thenReturn(Optional.of(requisicao));
         // sem stub de save: o service lanca antes (stub sem uso faria o modo estrito falhar)
 
@@ -200,7 +200,7 @@ class RequisicaoServiceTest {
     void recusar_requisicaoNaoAberta_lanca409MesmoSemMotivo() {
         // preparar
         Requisicao requisicao = requisicaoAberta();
-        requisicao.setStatus(StatusRequisicao.ACEITA);
+        RequisicaoDeTeste.levarPara(requisicao, StatusRequisicao.ACEITA, 7L);
         when(repository.findById(1L)).thenReturn(Optional.of(requisicao));
         
         // executar
@@ -216,28 +216,20 @@ class RequisicaoServiceTest {
     // regra nova (TDD - ciclo B): so requisicao ABERTA pode ser atualizada.
     // antes, atualizar() mudava a prioridade ate de uma requisicao RECUSADA ou ATENDIDA.
 
-    @Test 
-    void atualizar_mudaApenasPrioridade() {
+    @Test
+    void alterarPrioridade_mudaApenasPrioridade() {
         // preparar
         Requisicao requisicaoSalva = requisicaoAberta();
-        
-        // precisa ser uma instancia NOVA: "requisicaoNova = requisicaoSalva" apontaria para o mesmo
-        // objeto, e alterar uma alteraria a outra. Todos os campos diferentes do original:
-        Requisicao requisicaoNova = requisicaoAberta();
-        requisicaoNova.setvolumeMl(900.0);
-        requisicaoNova.setAbo(TipoABO.AB);
-        requisicaoNova.setPrioridade(Prioridade.EMERGENCIA);
-        
+
         when(repository.findById(1L)).thenReturn(Optional.of(requisicaoSalva));
         when(repository.save(any(Requisicao.class))).thenAnswer(inv -> inv.getArgument(0));
 
         // executar
-        Requisicao resultado = service.atualizar(requisicaoNova, 1L);
-        
+        Requisicao resultado = service.alterarPrioridade(1L, Prioridade.EMERGENCIA);
+
         // verificar
-        assertThat(resultado.getPrioridade()).isEqualTo(requisicaoNova.getPrioridade());
-        // comparar com o valor ORIGINAL exato (e nao "diferente do novo"): prova que o campo nao foi
-        // copiado, e quebra se alguem trocar o metodo por um "copia tudo"
+        assertThat(resultado.getPrioridade()).isEqualTo(Prioridade.EMERGENCIA);
+        // o resto do pedido continua o original
         assertThat(resultado.getAbo()).isEqualTo(TipoABO.O);
         assertThat(resultado.getVolumeMl()).isEqualTo(450.0);
         verify(repository).save(requisicaoSalva);
@@ -245,24 +237,20 @@ class RequisicaoServiceTest {
 
     // roda 1x para cada status que NAO e ABERTA (mode = EXCLUDE inverte o filtro names):
     // ACEITA, ALOCADA, ATENDIDA, RECUSADA e CANCELADA.
-    @ParameterizedTest
+        @ParameterizedTest
     @EnumSource(value = StatusRequisicao.class, names = {"ABERTA"}, mode = EnumSource.Mode.EXCLUDE)
-    void atualizar_requisicaoNaoAberta_lanca409ENaoAltera(StatusRequisicao status) {
+    void alterarPrioridade_requisicaoNaoAberta_lanca409ENaoAltera(StatusRequisicao status) {
         // preparar
         Requisicao requisicaoSalva = requisicaoAberta();
-        requisicaoSalva.setStatus(status);
-
-        Requisicao requisicaoNova = requisicaoAberta();
-        requisicaoNova.setPrioridade(Prioridade.EMERGENCIA);
+        RequisicaoDeTeste.levarPara(requisicaoSalva, status, 7L);
 
         when(repository.findById(1L)).thenReturn(Optional.of(requisicaoSalva));
 
         // executar
-        Throwable erro = catchThrowable(() -> service.atualizar(requisicaoNova, 1L));
+        Throwable erro = catchThrowable(() -> service.alterarPrioridade(1L, Prioridade.EMERGENCIA));
 
         // verificar
         assertThat(erro).isInstanceOf(ConflitoException.class).hasMessage("Requisição não está aberta");
-        
         assertThat(requisicaoSalva.getPrioridade()).isEqualTo(Prioridade.NORMAL); // nao mexeu no objeto
         verify(repository, never()).save(any());
     }
@@ -330,25 +318,10 @@ class RequisicaoServiceTest {
     }
 
     // SALVAR //
-    // regra nova (TDD - ciclo A): requisicao com volume zero ou negativo nao faz sentido
-    // clinicamente e deve ser rejeitada com 400, sem chegar ao banco.
+    // a regra do volume (I1) saiu daqui: a requisicao nasce pelo construtor de dominio e o objeto de
+    // valor Volume recusa zero ou negativo (VolumeTest; 400 de ponta a ponta em hu03_volumeZero_retorna400).
 
-    @ParameterizedTest
-    @ValueSource(doubles = {0.0, -450.0})
-    void salvar_volumeNaoPositivo_lanca400ENaoSalva(double volume) {
-        // preparar
-        Requisicao requisicao = requisicaoAberta();
-        requisicao.setvolumeMl(volume);
-
-        // executar
-        Throwable erro = catchThrowable(() -> service.salvar(requisicao));
-
-        // verificar
-        assertThat(erro).isInstanceOf(RegraVioladaException.class).hasMessage("Volume da requisição deve ser maior que zero");
-        verify(repository, never()).save(any());
-    }
-
-    // caminho feliz: garante que a validacao nova nao vai barrar requisicoes validas.
+    // caminho feliz: salva e conta a requisicao criada.
     @Test
     void salvar_volumePositivo_salva() {
         // preparar

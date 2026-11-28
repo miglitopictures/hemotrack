@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
@@ -26,7 +27,9 @@ import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
 import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.dominio.Prioridade;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
+import com.hemotrack.backend.requisicao.negocio.dominio.RequisicaoDeTeste;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
 @ExtendWith(MockitoExtension.class)
@@ -47,6 +50,8 @@ class SelecaoServiceTest {
 
     private SelecaoService service;
 
+    private long proximoId = 1;
+
     @BeforeEach
     void criarService() {
         service = new SelecaoService(requisicaoRepository, hemocomponenteRepository, RELOGIO);
@@ -56,15 +61,13 @@ class SelecaoServiceTest {
 
     // requisicao aceita de hemacias A+ pelo HEMOCENTRO.
     private Requisicao requisicaoAceita(double volumeMl) {
-        Requisicao r = new Requisicao();
-        r.setId(1L);
-        r.setTipo(TipoHemocomponente.HEMACIAS);
-        r.setAbo(TipoABO.A);
-        r.setRh(FatorRh.POSITIVO);
-        r.setvolumeMl(volumeMl);
-        r.setStatus(StatusRequisicao.ACEITA);
-        r.setHemocentroId(HEMOCENTRO);
-        return r;
+        Requisicao r = requisicaoAberta(volumeMl);
+        return RequisicaoDeTeste.levarPara(r, StatusRequisicao.ACEITA, HEMOCENTRO);
+    }
+
+    private Requisicao requisicaoAberta(double volumeMl) {
+        return RequisicaoDeTeste.aberta(1L, 10L, TipoHemocomponente.HEMACIAS,
+                                        TipoABO.A, FatorRh.POSITIVO, volumeMl, Prioridade.NORMAL);
     }
 
     private Hemocomponente bolsa(TipoHemocomponente tipo, TipoABO abo, FatorRh rh, int diasParaVencer, double volumeMl) {
@@ -75,6 +78,7 @@ class SelecaoServiceTest {
         h.setInstituicaoAtualId(HEMOCENTRO);
         h.setVolumeMl(volumeMl);
         h.setDataValidade(HOJE.plusDays(diasParaVencer));
+        ReflectionTestUtils.setField(h, "id", proximoId++); // no banco o id e gerado; aqui damos um
         return h;
     }
 
@@ -91,8 +95,7 @@ class SelecaoServiceTest {
 
     @Test
     void listarCompativeis_requisicaoAindaAberta_conflito() {
-        Requisicao aberta = requisicaoAceita(300);
-        aberta.setStatus(StatusRequisicao.ABERTA);
+        Requisicao aberta = requisicaoAberta(300);
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(aberta));
 
         ConflitoException erro = assertThrows(ConflitoException.class,

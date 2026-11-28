@@ -4,13 +4,11 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
-import com.hemotrack.backend.compartilhado.excecoes.RegraVioladaException;
 import com.hemotrack.backend.config.TelemetriaService;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.dominio.Prioridade;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
-import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
 
 @Service 
@@ -23,11 +21,8 @@ public class RequisicaoService {
         this.telemetria = telemetria;
     }
 
+    // a requisicao ja chega valida: nasce pelo construtor de dominio (o Volume garante a I1)
     public Requisicao salvar(Requisicao requisicao) {
-        // volume zero ou negativo nao tem sentido clinico: rejeita antes de chegar ao banco.
-        if (requisicao.getVolumeMl() <= 0) {
-            throw RegraVioladaException.volumeInvalido();
-        }
         return telemetria.observar("criacao", () -> {
             Requisicao salva = repository.save(requisicao);
             telemetria.requisicaoCriada();
@@ -40,44 +35,24 @@ public class RequisicaoService {
             .orElseThrow(NaoEncontradoException::requisicao));
     }
 
-    public Requisicao atualizar(Requisicao novaRequisicao, Long id) {
+    // I4 fica na raiz: so requisicao ABERTA muda de prioridade
+    public Requisicao alterarPrioridade(Long id, Prioridade novaPrioridade) {
         Requisicao requisicao = buscarPorId(id);
-
-        // so requisicao ABERTA pode ser alterada; depois de aceita/recusada/atendida, ela esta fechada.
-        if (requisicao.getStatus() != StatusRequisicao.ABERTA) {
-            throw ConflitoException.transicaoInvalida("Requisição não está aberta");
-        }
-
-        // note(mig): no momento só atualizamos a prioridade. temos que pensar melhor sobre isso no desenho da API.
-        requisicao.setPrioridade(novaRequisicao.getPrioridade());
+        requisicao.alterarPrioridade(novaPrioridade);
         return repository.save(requisicao);
     }
 
+    // I2 fica na raiz: ABERTA -> ACEITA
     public Requisicao aceitar(Long id, Long hemocentroId) {
-    Requisicao requisicao = buscarPorId(id);
-    if (requisicao.getStatus() != StatusRequisicao.ABERTA) {
-        throw ConflitoException.transicaoInvalida("Requisição não está aberta");
+        Requisicao requisicao = buscarPorId(id);
+        requisicao.aceitar(hemocentroId);
+        return repository.save(requisicao);
     }
-    requisicao.setStatus(StatusRequisicao.ACEITA);
-    requisicao.setHemocentroId(hemocentroId);
-    return repository.save(requisicao);
-}
-    
+
+    // I2 e I3 ficam na raiz: ABERTA -> RECUSADA, sempre com motivo
     public Requisicao recusar(String motivoRecusa, Long id) {
         Requisicao requisicao = buscarPorId(id);
-        
-        // podemos recusar uma requisicao apenas se ela estiver aberta.
-        if (requisicao.getStatus() != StatusRequisicao.ABERTA) {
-            throw ConflitoException.transicaoInvalida("Requisição não está aberta");
-        }
-        
-        // motivo da recusa é obrigatorio.
-        if (motivoRecusa == null || motivoRecusa.isBlank()) {
-            throw RegraVioladaException.motivoRecusaObrigatorio();
-        }
-
-        requisicao.setMotivoRecusa(motivoRecusa);
-        requisicao.setStatus(StatusRequisicao.RECUSADA);
+        requisicao.recusar(motivoRecusa);
         return repository.save(requisicao);
     }
 

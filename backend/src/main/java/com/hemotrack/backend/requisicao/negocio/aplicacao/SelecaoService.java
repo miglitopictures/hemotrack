@@ -9,16 +9,19 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.hemotrack.backend.compartilhado.Validade;
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
-import com.hemotrack.backend.compartilhado.excecoes.RegraVioladaException;
 import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
 import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.dominio.BolsaReservada;
 import com.hemotrack.backend.requisicao.negocio.dominio.Compatibilidade;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
+import com.hemotrack.backend.requisicao.negocio.dominio.TipoSanguineo;
+import com.hemotrack.backend.requisicao.negocio.dominio.Volume;
 
 /**
  * HU06: seleciona hemocomponentes compativeis para uma requisicao aceita
@@ -57,7 +60,8 @@ public class SelecaoService {
         return compativeis;
     }
 
-    // reserva as bolsas escolhidas; tudo ou nada (@Transactional).
+        // caso de uso da HU06: a raiz decide se as bolsas servem (I5, I6, I7, tudo ou nada);
+    // o Estoque so grava a reserva depois que a raiz aceitou.
     @Transactional
     public Requisicao alocar(Long requisicaoId, List<Long> hemocomponenteIds) {
         Requisicao requisicao = buscarRequisicaoAceita(requisicaoId);
@@ -68,30 +72,30 @@ public class SelecaoService {
             throw NaoEncontradoException.hemocomponente();
         }
 
-        // primeiro valida tudo; so depois altera alguma coisa.
-        double volumeTotal = 0;
+        // "bolsa livre" e regra do Estoque: reservada, descartada ou transfundida nao entra
+        List<BolsaReservada> bolsas = new ArrayList<>();
         for (Hemocomponente h : selecionados) {
-            if (!h.getInstituicaoAtualId().equals(requisicao.getHemocentroId())) {
-                throw ConflitoException.bolsaNaoServe("Hemocomponente " + h.getId() + " não pertence ao hemocentro da requisição");
-            }
-            if (!servePara(h, requisicao, hoje)) {
+            if (h.getStatus() != StatusHemocomponente.DISPONIVEL) {
                 throw ConflitoException.bolsaNaoServe("Hemocomponente " + h.getId() + " não está disponível ou não é compatível");
             }
-            volumeTotal += h.getVolumeMl();
+            bolsas.add(comoBolsaReservada(h));
         }
 
-        if (volumeTotal < requisicao.getVolumeMl()) {
-            throw RegraVioladaException.volumeInsuficiente(volumeTotal, requisicao.getVolumeMl());
-        }
+        requisicao.alocar(bolsas, hoje);
 
         for (Hemocomponente h : selecionados) {
             h.setStatus(StatusHemocomponente.RESERVADO);
             h.setRequisicaoAlocadaId(requisicao.getId());
         }
         hemocomponenteRepository.saveAll(selecionados);
-
-        requisicao.setStatus(StatusRequisicao.ALOCADA);
         return requisicaoRepository.save(requisicao);
+    }
+
+    // a bolsa do Estoque vista pela Requisicao, no momento da alocacao
+    private BolsaReservada comoBolsaReservada(Hemocomponente h) {
+        return new BolsaReservada(h.getId(), h.getInstituicaoAtualId(), h.getTipo(),
+            new TipoSanguineo(h.getAbo(), h.getRh()), new Volume(h.getVolumeMl()),
+            new Validade(h.getDataValidade()));
     }
 
     private Requisicao buscarRequisicaoAceita(Long id) {

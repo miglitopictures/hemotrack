@@ -28,7 +28,9 @@ import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
 import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
+import com.hemotrack.backend.requisicao.negocio.dominio.RequisicaoDeTeste;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
 /**
@@ -60,11 +62,8 @@ class TransporteServiceTest {
     // ---------- montagem dos dados ----------
 
     private Requisicao existeRequisicao(StatusRequisicao status) {
-        Requisicao r = new Requisicao();
-        r.setId(REQUISICAO);
-        r.setHospitalId(HOSPITAL);
-        r.setHemocentroId(HEMOCENTRO);
-        r.setStatus(status);
+        Requisicao r = RequisicaoDeTeste.aberta(REQUISICAO, HOSPITAL, TipoHemocomponente.HEMACIAS);
+        RequisicaoDeTeste.levarPara(r, status, HEMOCENTRO);
         when(requisicaoRepository.findById(REQUISICAO)).thenReturn(Optional.of(r));
         return r;
     }

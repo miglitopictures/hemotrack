@@ -4,8 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
-
 /**
  * Requisicao.status e gravado no banco como ORDINAL (posicao no enum), sem @Enumerated(STRING).
  * Se alguem inserir um status no meio do enum, as requisicoes ja gravadas no banco de producao

@@ -33,6 +33,7 @@ import com.hemotrack.backend.expedicao.dados.MapaTransporte;
 import com.hemotrack.backend.expedicao.negocio.dominio.SensorTemperatura;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
+import com.hemotrack.backend.requisicao.negocio.dominio.RequisicaoDeTeste;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
 /**
@@ -71,13 +72,9 @@ class MonitoramentoServiceTest {
     }
 
     private Requisicao existeRequisicao(StatusRequisicao status) {
-        Requisicao r = new Requisicao();
-        r.setId(REQUISICAO);
-        r.setHospitalId(HOSPITAL);
-        r.setHemocentroId(HEMOCENTRO);
-        r.setTipo(TipoHemocomponente.HEMACIAS);
-        r.setStatus(status);
-        r.setDataEnvio(ENVIO);
+        // despacho em ENVIO: o monitoramento calcula a posicao pelo tempo desde o envio
+        Requisicao r = RequisicaoDeTeste.aberta(REQUISICAO, HOSPITAL, TipoHemocomponente.HEMACIAS);
+        RequisicaoDeTeste.levarPara(r, status, HEMOCENTRO, ENVIO);
         when(requisicaoRepository.findById(REQUISICAO)).thenReturn(Optional.of(r));
         return r;
     }

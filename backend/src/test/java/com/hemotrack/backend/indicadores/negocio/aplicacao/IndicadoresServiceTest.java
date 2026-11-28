@@ -28,6 +28,7 @@ import com.hemotrack.backend.indicadores.apresentacao.IndicadoresResponse.Estoqu
 import com.hemotrack.backend.indicadores.negocio.aplicacao.IndicadoresService;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
+import com.hemotrack.backend.requisicao.negocio.dominio.RequisicaoDeTeste;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
 /**
@@ -71,10 +72,8 @@ class IndicadoresServiceTest {
     }
 
     private Requisicao requisicao(TipoHemocomponente tipo, StatusRequisicao status) {
-        Requisicao r = new Requisicao();
-        r.setTipo(tipo);
-        r.setStatus(status);
-        return r;
+        Requisicao r = RequisicaoDeTeste.aberta(null, 10L, tipo);
+        return RequisicaoDeTeste.levarPara(r, status, RequisicaoDeTeste.HEMOCENTRO_PADRAO);
     }
 
     private void requisicoes(Requisicao... lista) {
