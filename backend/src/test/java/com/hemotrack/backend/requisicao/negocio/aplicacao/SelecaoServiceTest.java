@@ -5,13 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -38,8 +40,17 @@ class SelecaoServiceTest {
     @Mock
     private HemocomponenteRepository hemocomponenteRepository;
 
-    @InjectMocks
+    // relogio fixo: o "hoje" do teste e sempre 01/12/2026 (o mesmo dia do cenario Gherkin da B.3),
+    // nao importa em que dia a esteira rode.
+    private static final LocalDate HOJE = LocalDate.of(2026, 12, 1);
+    private static final Clock RELOGIO = Clock.fixed(HOJE.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC);
+
     private SelecaoService service;
+
+    @BeforeEach
+    void criarService() {
+        service = new SelecaoService(requisicaoRepository, hemocomponenteRepository, RELOGIO);
+    }
 
     // ---------- montagem dos dados ----------
 
@@ -63,7 +74,7 @@ class SelecaoServiceTest {
         h.setRh(rh);
         h.setInstituicaoAtualId(HEMOCENTRO);
         h.setVolumeMl(volumeMl);
-        h.setDataValidade(LocalDate.now().plusDays(diasParaVencer));
+        h.setDataValidade(HOJE.plusDays(diasParaVencer));
         return h;
     }
 
@@ -170,5 +181,21 @@ class SelecaoServiceTest {
         ConflitoException erro = assertThrows(ConflitoException.class,
             () -> service.alocar(1L, ids));
         assertEquals("bolsa-nao-serve", erro.getCodigo());
+    }
+
+    // CA2 da HU06 (cenario Gherkin da B.3): a bolsa vence no proprio dia da validade,
+    // e o "hoje" e o do relogio da aplicacao, nao o do computador.
+    @Test
+    void alocar_bolsaQueVenceHoje_conflitoENaoReserva() {
+        Hemocomponente venceHoje = hemacias(TipoABO.A, FatorRh.POSITIVO, 0);
+        List<Long> ids = List.of(10L);
+
+        when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(300)));
+        when(hemocomponenteRepository.findAllById(ids)).thenReturn(List.of(venceHoje));
+
+        ConflitoException erro = assertThrows(ConflitoException.class,
+            () -> service.alocar(1L, ids));
+        assertEquals("bolsa-nao-serve", erro.getCodigo());
+        assertEquals(StatusHemocomponente.DISPONIVEL, venceHoje.getStatus());
     }
 }
