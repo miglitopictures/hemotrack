@@ -8,6 +8,7 @@ import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
 import com.hemotrack.backend.compartilhado.excecoes.RegraVioladaException;
 import com.hemotrack.backend.config.TelemetriaService;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.dominio.Prioridade;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 
 
@@ -39,9 +40,9 @@ public class RequisicaoService {
     }
 
     // I4 fica na raiz: so requisicao ABERTA muda de prioridade
-    public Requisicao atualizar(Requisicao novaRequisicao, Long id) {
+    public Requisicao alterarPrioridade(Long id, Prioridade novaPrioridade) {
         Requisicao requisicao = buscarPorId(id);
-        requisicao.alterarPrioridade(novaRequisicao.getPrioridade());
+        requisicao.alterarPrioridade(novaPrioridade);
         return repository.save(requisicao);
     }
 

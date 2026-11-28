@@ -48,8 +48,8 @@ public class RequisicaoController {
 
     // criar nova requisicao
     @PostMapping("")
-    Requisicao criarRequisicao(@Valid @RequestBody Requisicao novaRequisicao) {
-        return service.salvar(novaRequisicao);
+    Requisicao criarRequisicao(@Valid @RequestBody CriarRequisicaoRequest corpo) {
+        return service.salvar(corpo.paraRequisicao());
     }
 
     // retorna uma requisicao, com id indicado
@@ -58,10 +58,10 @@ public class RequisicaoController {
         return service.buscarPorId(id);
     }
 
-    // atualizar uma requisicao {id}
+    // alterar a prioridade de uma requisicao {id} (so enquanto ABERTA)
     @PutMapping("/{id}")
-    Requisicao atualizarRequisicao(@RequestBody Requisicao novaRequisicao, @PathVariable Long id) {
-        return service.atualizar(novaRequisicao, id);
+    Requisicao atualizarRequisicao(@Valid @RequestBody AlterarPrioridadeRequest corpo, @PathVariable Long id) {
+        return service.alterarPrioridade(id, corpo.prioridade());
     }
 
     // aceitar uma requisicao {id}
