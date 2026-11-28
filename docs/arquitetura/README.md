@@ -2,6 +2,8 @@
 
 Artefatos do planejamento da remodelagem (DDD, três camadas, microsserviços e três cenários com orçamento). O documento completo foi entregue em PDF no Classroom.
 
+A implementação (U2, Parte 3) está em **[`refatoracao-ddd.md`](refatoracao-ddd.md)**.
+
 | Arquivo | O que é | Seção |
 | --- | --- | --- |
 | [`diagramas/mapa-contextos.png`](diagramas/mapa-contextos.png) | Mapa de contextos: cinco bounded contexts e o sensor externo, com as relações entre eles | A.4 |
