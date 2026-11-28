@@ -5,11 +5,12 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
+import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
+import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
+import com.hemotrack.backend.compartilhado.excecoes.RegraVioladaException;
 import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
 import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
@@ -60,27 +61,23 @@ public class SelecaoService {
 
         List<Hemocomponente> selecionados = hemocomponenteRepository.findAllById(hemocomponenteIds);
         if (selecionados.size() != hemocomponenteIds.size()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Hemocomponente não encontrado");
+            throw NaoEncontradoException.hemocomponente();
         }
 
         // primeiro valida tudo; so depois altera alguma coisa.
         double volumeTotal = 0;
         for (Hemocomponente h : selecionados) {
             if (!h.getInstituicaoAtualId().equals(requisicao.getHemocentroId())) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Hemocomponente " + h.getId() + " não pertence ao hemocentro da requisição");
+                throw ConflitoException.bolsaNaoServe("Hemocomponente " + h.getId() + " não pertence ao hemocentro da requisição");
             }
             if (!servePara(h, requisicao, hoje)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Hemocomponente " + h.getId() + " não está disponível ou não é compatível");
+                throw ConflitoException.bolsaNaoServe("Hemocomponente " + h.getId() + " não está disponível ou não é compatível");
             }
             volumeTotal += h.getVolumeMl();
         }
 
         if (volumeTotal < requisicao.getVolumeMl()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                "Volume selecionado (" + volumeTotal + " ml) não atende ao solicitado ("
-                + requisicao.getVolumeMl() + " ml)");
+            throw RegraVioladaException.volumeInsuficiente(volumeTotal, requisicao.getVolumeMl());
         }
 
         for (Hemocomponente h : selecionados) {
@@ -95,10 +92,10 @@ public class SelecaoService {
 
     private Requisicao buscarRequisicaoAceita(Long id) {
         Requisicao requisicao = requisicaoRepository.findById(id)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Requisição não encontrada"));
+            .orElseThrow(NaoEncontradoException::requisicao);
 
         if (requisicao.getStatus() != StatusRequisicao.ACEITA) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Requisição não está aceita");
+            throw ConflitoException.transicaoInvalida("Requisição não está aceita");
         }
         return requisicao;
     }

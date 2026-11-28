@@ -7,10 +7,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
+import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
+import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
 import com.hemotrack.backend.expedicao.apresentacao.MonitoramentoResponse;
 import com.hemotrack.backend.expedicao.apresentacao.RotaResponse;
 import com.hemotrack.backend.expedicao.apresentacao.MonitoramentoResponse.LeituraTemperatura;
@@ -54,11 +54,10 @@ public class MonitoramentoService {
 
     public MonitoramentoResponse monitorar(Long requisicaoId) {
         Requisicao requisicao = requisicaoRepository.findById(requisicaoId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Requisição não encontrada"));
+            .orElseThrow(NaoEncontradoException::requisicao);
 
         if (requisicao.getStatus() != StatusRequisicao.EM_TRANSITO) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                "Só é possível monitorar requisição EM_TRANSITO (está " + requisicao.getStatus() + ")");
+            throw ConflitoException.transicaoInvalida("Só é possível monitorar requisição EM_TRANSITO (está " + requisicao.getStatus() + ")");
         }
 
         RotaResponse rota = rotaService.calcularRota(requisicao);

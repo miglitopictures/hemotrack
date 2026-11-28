@@ -21,13 +21,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
+import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
+import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
 import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
 import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
-import com.hemotrack.backend.expedicao.negocio.aplicacao.TransporteService;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
@@ -122,18 +121,18 @@ class TransporteServiceTest {
     void soEnviaRequisicaoAlocada(StatusRequisicao status) {
         existeRequisicao(status);
 
-        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+        ConflitoException erro = assertThrows(ConflitoException.class,
             () -> service.enviar(REQUISICAO));
-        assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
+        assertEquals("transicao-invalida", erro.getCodigo());
     }
 
     @Test
     void enviarRequisicaoInexistente_retorna404() {
         when(requisicaoRepository.findById(REQUISICAO)).thenReturn(Optional.empty());
 
-        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+        NaoEncontradoException erro = assertThrows(NaoEncontradoException.class,
             () -> service.enviar(REQUISICAO));
-        assertEquals(HttpStatus.NOT_FOUND, erro.getStatusCode());
+        assertEquals("Requisição não encontrada", erro.getMessage());
     }
 
     // ---------- receber (cenario 3: entrega concluida) ----------
@@ -172,9 +171,9 @@ class TransporteServiceTest {
     void soRecebeRequisicaoEmTransito(StatusRequisicao status) {
         existeRequisicao(status);
 
-        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+        ConflitoException erro = assertThrows(ConflitoException.class,
             () -> service.receber(REQUISICAO));
-        assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
+        assertEquals("transicao-invalida", erro.getCodigo());
     }
 
     // ---------- bolsas do lote (para a tela de planejamento e de monitoramento) ----------
@@ -191,8 +190,8 @@ class TransporteServiceTest {
     void listarBolsasDeRequisicaoInexistente_retorna404() {
         when(requisicaoRepository.findById(REQUISICAO)).thenReturn(Optional.empty());
 
-        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+        NaoEncontradoException erro = assertThrows(NaoEncontradoException.class,
             () -> service.listarBolsas(REQUISICAO));
-        assertEquals(HttpStatus.NOT_FOUND, erro.getStatusCode());
+        assertEquals("Requisição não encontrada", erro.getMessage());
     }
 }

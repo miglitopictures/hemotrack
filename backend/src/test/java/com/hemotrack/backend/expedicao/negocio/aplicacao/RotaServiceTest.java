@@ -15,15 +15,15 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
 import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
 import com.hemotrack.backend.acesso.negocio.dominio.TipoInstituicao;
+import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
+import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
+import com.hemotrack.backend.compartilhado.excecoes.NaoProcessavelException;
 import com.hemotrack.backend.expedicao.apresentacao.RotaResponse;
 import com.hemotrack.backend.expedicao.dados.MapaTransporte;
-import com.hemotrack.backend.expedicao.negocio.aplicacao.RotaService;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
@@ -113,9 +113,9 @@ class RotaServiceTest {
     void requisicaoQueNaoEstaAlocadaNaoTemRota(StatusRequisicao status) {
         existeRequisicao(status);
 
-        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+        ConflitoException erro = assertThrows(ConflitoException.class,
             () -> service.planejar(REQUISICAO));
-        assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
+        assertEquals("transicao-invalida", erro.getCodigo());
     }
 
     // ---------- erros ----------
@@ -124,9 +124,9 @@ class RotaServiceTest {
     void requisicaoInexistenteRetorna404() {
         when(requisicaoRepository.findById(REQUISICAO)).thenReturn(Optional.empty());
 
-        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+        NaoEncontradoException erro = assertThrows(NaoEncontradoException.class,
             () -> service.planejar(REQUISICAO));
-        assertEquals(HttpStatus.NOT_FOUND, erro.getStatusCode());
+        assertEquals("Requisição não encontrada", erro.getMessage());
     }
 
     @Test
@@ -134,9 +134,9 @@ class RotaServiceTest {
         existeRequisicao(StatusRequisicao.ALOCADA);
         when(instituicaoRepository.findById(HEMOCENTRO)).thenReturn(Optional.empty());
 
-        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+        NaoEncontradoException erro = assertThrows(NaoEncontradoException.class,
             () -> service.planejar(REQUISICAO));
-        assertEquals(HttpStatus.NOT_FOUND, erro.getStatusCode());
+        assertEquals("instituicao-nao-encontrada", erro.getCodigo());
     }
 
     @Test
@@ -144,10 +144,10 @@ class RotaServiceTest {
         existeRequisicao(StatusRequisicao.ALOCADA);
         existemInstituicoes("Recife", "Manaus");
 
-        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+        NaoProcessavelException erro = assertThrows(NaoProcessavelException.class,
             () -> service.planejar(REQUISICAO));
-        assertEquals(422, erro.getStatusCode().value());
-        assertTrue(erro.getReason().contains("Manaus"));
+        assertEquals("municipio-fora-do-mapa", erro.getCodigo());
+        assertTrue(erro.getMessage().contains("Manaus"));
     }
 
     // a tela desenha a rota com a distancia ate cada parada (km 0 na origem, total no destino)

@@ -46,4 +46,14 @@ public class ConflitoException extends RuntimeException{
                                                                                 "Usuario " + id + " é administrador da instituição e não pode ser desativado.");
         return  tentouDesativarAdminException;
     }
+
+    // I2: transicao de status fora do fluxo permitido
+    public static ConflitoException transicaoInvalida(String detalhe) {
+        return new ConflitoException("transicao-invalida", "Operação não permitida no status atual", detalhe);
+    }
+
+    // I5/I6: bolsa de outro hemocentro, incompativel, reservada ou vencida
+    public static ConflitoException bolsaNaoServe(String detalhe) {
+        return new ConflitoException("bolsa-nao-serve", "Bolsa não serve para a requisição", detalhe);
+    }
 }

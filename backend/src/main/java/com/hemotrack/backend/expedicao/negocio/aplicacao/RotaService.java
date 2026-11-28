@@ -3,13 +3,13 @@ package com.hemotrack.backend.expedicao.negocio.aplicacao;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
 import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
+import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
+import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
+import com.hemotrack.backend.compartilhado.excecoes.NaoProcessavelException;
 import com.hemotrack.backend.expedicao.apresentacao.RotaResponse;
 import com.hemotrack.backend.expedicao.dados.MapaTransporte;
 import com.hemotrack.backend.expedicao.negocio.dominio.GrafoTransporte;
@@ -25,7 +25,6 @@ import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 public class RotaService {
 
     // 422: o pedido esta certo, mas os dados cadastrados nao permitem calcular a rota.
-    private static final HttpStatusCode NAO_PROCESSAVEL = HttpStatusCode.valueOf(422);
 
     private final RequisicaoRepository requisicaoRepository;
     private final InstituicaoRepository instituicaoRepository;
@@ -41,12 +40,11 @@ public class RotaService {
 
     public RotaResponse planejar(Long requisicaoId) {
         Requisicao requisicao = requisicaoRepository.findById(requisicaoId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Requisição não encontrada"));
-
+            .orElseThrow(NaoEncontradoException::requisicao);
+        
         // cenario 2: so distribui depois que as bolsas foram selecionadas (HU06 deixa a requisicao ALOCADA).
         if (requisicao.getStatus() != StatusRequisicao.ALOCADA) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                "A rota só pode ser planejada para requisição ALOCADA (bolsas já selecionadas)");
+            throw ConflitoException.transicaoInvalida("A rota só pode ser planejada para requisição ALOCADA (bolsas já selecionadas)");
         }
 
         return calcularRota(requisicao);
@@ -65,8 +63,7 @@ public class RotaService {
         String destino = localizarNoMapa(hospital);
 
         GrafoTransporte.Rota rota = mapa.calcularRota(origem, destino)
-            .orElseThrow(() -> new ResponseStatusException(NAO_PROCESSAVEL,
-                "Não existe rota entre " + origem + " e " + destino));
+            .orElseThrow(() -> NaoProcessavelException.semRota(origem, destino));
 
         // distancia ate cada parada: um trecho do caminho minimo tambem e minimo,
         // entao o proprio Dijkstra da origem ate o local responde.
@@ -87,17 +84,15 @@ public class RotaService {
 
     private Instituicao buscarInstituicao(Long id) {
         if (id == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Instituição não encontrada");
+            throw NaoEncontradoException.instituicao(id);
         }
         return instituicaoRepository.findById(id)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Instituição não encontrada"));
+            .orElseThrow(() -> NaoEncontradoException.instituicao(id));
     }
 
     // o municipio do cadastro e texto livre; o mapa devolve o nome oficial ou vazio.
     private String localizarNoMapa(Instituicao instituicao) {
         return mapa.localizar(instituicao.getMunicipio())
-            .orElseThrow(() -> new ResponseStatusException(NAO_PROCESSAVEL,
-                "Município fora do mapa de distribuição: " + instituicao.getMunicipio()
-                + " (" + instituicao.getRazaoSocial() + ")"));
+            .orElseThrow(() -> NaoProcessavelException.municipioForaDoMapa(instituicao.getMunicipio(), instituicao.getRazaoSocial()));
     }
 }

@@ -14,17 +14,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
+import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
+import com.hemotrack.backend.compartilhado.excecoes.RegraVioladaException;
 import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
 import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
-import com.hemotrack.backend.requisicao.negocio.aplicacao.SelecaoService;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
@@ -85,9 +84,9 @@ class SelecaoServiceTest {
         aberta.setStatus(StatusRequisicao.ABERTA);
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(aberta));
 
-        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+        ConflitoException erro = assertThrows(ConflitoException.class,
             () -> service.listarCompativeis(1L));
-        assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
+        assertEquals("Requisição não está aceita", erro.getMessage());
     }
 
     @Test
@@ -153,9 +152,9 @@ class SelecaoServiceTest {
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(500)));
         when(hemocomponenteRepository.findAllById(ids)).thenReturn(List.of(b1));
 
-        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+        RegraVioladaException erro = assertThrows(RegraVioladaException.class,
             () -> service.alocar(1L, ids));
-        assertEquals(HttpStatus.BAD_REQUEST, erro.getStatusCode());
+        assertEquals("Volume selecionado (300.0 ml) não atende ao solicitado (500.0 ml)", erro.getMessage());
         assertEquals(StatusHemocomponente.DISPONIVEL, b1.getStatus());
     }
 
@@ -168,8 +167,8 @@ class SelecaoServiceTest {
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(300)));
         when(hemocomponenteRepository.findAllById(ids)).thenReturn(List.of(reservada));
 
-        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+        ConflitoException erro = assertThrows(ConflitoException.class,
             () -> service.alocar(1L, ids));
-        assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
+        assertEquals("bolsa-nao-serve", erro.getCodigo());
     }
 }
