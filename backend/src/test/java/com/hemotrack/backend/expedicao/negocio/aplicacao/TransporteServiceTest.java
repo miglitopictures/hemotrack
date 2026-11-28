@@ -28,10 +28,10 @@ import io.micrometer.observation.ObservationRegistry;
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
 import com.hemotrack.backend.config.TelemetriaService;
-import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
+import com.hemotrack.backend.estoque.dados.BolsaRepository;
 import com.hemotrack.backend.estoque.negocio.aplicacao.BolsaDoEstoque;
 import com.hemotrack.backend.estoque.negocio.aplicacao.BolsasDoEstoque;
-import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
+import com.hemotrack.backend.estoque.negocio.dominio.Bolsa;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.aplicacao.RequisicaoService;
@@ -55,7 +55,7 @@ class TransporteServiceTest {
     private RequisicaoRepository requisicaoRepository;
 
     @Mock
-    private HemocomponenteRepository hemocomponenteRepository;
+    private BolsaRepository bolsaRepository;
 
     private TransporteService service;
 
@@ -66,7 +66,7 @@ class TransporteServiceTest {
         // Requisicao e Estoque de verdade sobre os repositorios falsos: a Expedicao so fala com eles
         RequisicaoService requisicoes = new RequisicaoService(requisicaoRepository,
             new TelemetriaService(new SimpleMeterRegistry(), ObservationRegistry.create()));
-        service = new TransporteService(requisicoes, new BolsasDoEstoque(hemocomponenteRepository), relogio);
+        service = new TransporteService(requisicoes, new BolsasDoEstoque(bolsaRepository), relogio);
     }
 
     // ---------- montagem dos dados ----------
@@ -78,18 +78,19 @@ class TransporteServiceTest {
         return r;
     }
 
-    private Hemocomponente bolsaReservada(boolean emTransito) {
-        Hemocomponente h = new Hemocomponente();
+    private Bolsa bolsaReservada(boolean emTransito) {
+        Bolsa h = new Bolsa();
         h.setInstituicaoAtualId(HEMOCENTRO);
-        h.setStatus(StatusHemocomponente.RESERVADO);
-        h.setRequisicaoAlocadaId(REQUISICAO);
-        h.setEmTransito(emTransito);
+        h.reservarPara(REQUISICAO);
+        if (emTransito) {
+            h.despachar();
+        }
         return h;
     }
 
-    private List<Hemocomponente> bolsasDaRequisicao(boolean emTransito) {
-        List<Hemocomponente> bolsas = List.of(bolsaReservada(emTransito), bolsaReservada(emTransito));
-        when(hemocomponenteRepository.findByRequisicaoAlocadaId(REQUISICAO)).thenReturn(bolsas);
+    private List<Bolsa> bolsasDaRequisicao(boolean emTransito) {
+        List<Bolsa> bolsas = List.of(bolsaReservada(emTransito), bolsaReservada(emTransito));
+        when(bolsaRepository.findByRequisicaoAlocadaId(REQUISICAO)).thenReturn(bolsas);
         return bolsas;
     }
 
@@ -114,15 +115,15 @@ class TransporteServiceTest {
     @Test
     void enviar_marcaAsBolsasDaRequisicaoComoEmTransito() {
         existeRequisicao(StatusRequisicao.ALOCADA);
-        List<Hemocomponente> bolsas = bolsasDaRequisicao(false);
+        List<Bolsa> bolsas = bolsasDaRequisicao(false);
         saveDevolveOQueRecebeu();
 
         service.enviar(REQUISICAO);
 
-        for (Hemocomponente bolsa : bolsas) {
+        for (Bolsa bolsa : bolsas) {
             assertTrue(bolsa.isEmTransito());
         }
-        verify(hemocomponenteRepository).saveAll(bolsas);
+        verify(bolsaRepository).saveAll(bolsas);
     }
 
     @ParameterizedTest
@@ -161,18 +162,18 @@ class TransporteServiceTest {
     @Test
     void receber_bolsasChegamAoEstoqueDoHospital() {
         existeRequisicao(StatusRequisicao.EM_TRANSITO);
-        List<Hemocomponente> bolsas = bolsasDaRequisicao(true);
+        List<Bolsa> bolsas = bolsasDaRequisicao(true);
         saveDevolveOQueRecebeu();
 
         service.receber(REQUISICAO);
 
-        for (Hemocomponente bolsa : bolsas) {
+        for (Bolsa bolsa : bolsas) {
             assertFalse(bolsa.isEmTransito());
             assertEquals(HOSPITAL, bolsa.getInstituicaoAtualId());
             // continua reservada para o paciente da requisicao ate ser transfundida
             assertEquals(StatusHemocomponente.RESERVADO, bolsa.getStatus());
         }
-        verify(hemocomponenteRepository).saveAll(bolsas);
+        verify(bolsaRepository).saveAll(bolsas);
     }
 
     @ParameterizedTest
@@ -190,7 +191,7 @@ class TransporteServiceTest {
     @Test
     void listaAsBolsasReservadasParaARequisicao() {
         existeRequisicao(StatusRequisicao.EM_TRANSITO);
-        List<Hemocomponente> bolsas = bolsasDaRequisicao(true);
+        List<Bolsa> bolsas = bolsasDaRequisicao(true);
 
         assertEquals(BolsaDoEstoque.de(bolsas), service.listarBolsas(REQUISICAO));
     }

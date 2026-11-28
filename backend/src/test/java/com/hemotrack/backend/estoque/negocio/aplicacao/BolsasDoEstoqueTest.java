@@ -22,8 +22,8 @@ import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
-import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
-import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
+import com.hemotrack.backend.estoque.dados.BolsaRepository;
+import com.hemotrack.backend.estoque.negocio.dominio.Bolsa;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 
 /**
@@ -37,7 +37,7 @@ class BolsasDoEstoqueTest {
     private static final Long REQUISICAO = 1L;
 
     @Mock
-    private HemocomponenteRepository repositorio;
+    private BolsaRepository repositorio;
 
     private BolsasDoEstoque estoque;
 
@@ -46,8 +46,8 @@ class BolsasDoEstoqueTest {
         estoque = new BolsasDoEstoque(repositorio);
     }
 
-    private Hemocomponente bolsa(long id, StatusHemocomponente status) {
-        Hemocomponente h = new Hemocomponente();
+    private Bolsa bolsa(long id, StatusHemocomponente status) {
+        Bolsa h = new Bolsa();
         ReflectionTestUtils.setField(h, "id", id);
         h.setCodigoBolsa("B" + id);
         h.setInstituicaoAtualId(HEMOCENTRO);
@@ -64,9 +64,9 @@ class BolsasDoEstoqueTest {
     // o JSON de /compativeis e /bolsas sai deste record: os campos precisam ser os da entidade
     @Test
     void bolsaDoEstoque_copiaTodosOsCamposDaEntidade() {
-        Hemocomponente h = bolsa(10, StatusHemocomponente.RESERVADO);
-        h.setRequisicaoAlocadaId(REQUISICAO);
-        h.setEmTransito(true);
+        Bolsa h = bolsa(10, StatusHemocomponente.DISPONIVEL);
+        h.reservarPara(REQUISICAO);
+        h.despachar();
 
         BolsaDoEstoque b = BolsaDoEstoque.de(h);
 
@@ -103,7 +103,7 @@ class BolsasDoEstoqueTest {
 
     @Test
     void reservar_marcaReservadaParaARequisicao() {
-        Hemocomponente h = bolsa(10, StatusHemocomponente.DISPONIVEL);
+        Bolsa h = bolsa(10, StatusHemocomponente.DISPONIVEL);
         List<Long> ids = List.of(10L);
         when(repositorio.findAllById(ids)).thenReturn(List.of(h));
 
@@ -116,7 +116,7 @@ class BolsasDoEstoqueTest {
 
     @Test
     void despacharLote_bolsasFicamEmTransito() {
-        Hemocomponente h = bolsa(10, StatusHemocomponente.RESERVADO);
+        Bolsa h = bolsa(10, StatusHemocomponente.RESERVADO);
         when(repositorio.findByRequisicaoAlocadaId(REQUISICAO)).thenReturn(List.of(h));
 
         estoque.despacharLote(REQUISICAO);
@@ -127,8 +127,9 @@ class BolsasDoEstoqueTest {
 
     @Test
     void entregarLote_bolsasVaoParaOHospitalEContinuamReservadas() {
-        Hemocomponente h = bolsa(10, StatusHemocomponente.RESERVADO);
-        h.setEmTransito(true);
+        Bolsa h = bolsa(10, StatusHemocomponente.DISPONIVEL);
+        h.reservarPara(REQUISICAO);
+        h.despachar();
         when(repositorio.findByRequisicaoAlocadaId(REQUISICAO)).thenReturn(List.of(h));
 
         estoque.entregarLote(REQUISICAO, HOSPITAL);

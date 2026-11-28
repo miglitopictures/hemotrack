@@ -20,8 +20,8 @@ import org.springframework.beans.factory.annotation.Value;
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
-import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
-import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
+import com.hemotrack.backend.estoque.dados.BolsaRepository;
+import com.hemotrack.backend.estoque.negocio.dominio.Bolsa;
 
 import io.cucumber.java.pt.Dado;
 import io.cucumber.java.pt.E;
@@ -46,7 +46,7 @@ public class AlocacaoSteps {
     private RelogioDeTeste relogio;
 
     @Autowired
-    private HemocomponenteRepository hemocomponentes;
+    private BolsaRepository hemocomponentes;
 
     private final HttpClient http = HttpClient.newHttpClient();
     private final Map<String, Long> bolsasPorCodigo = new HashMap<>();
@@ -88,7 +88,7 @@ public class AlocacaoSteps {
     public void oEstoqueTemABolsa(String codigo, String tipo, String abo, String rh, int volumeMl, String validade) {
         LocalDate dataValidade = LocalDate.parse(validade);
 
-        Hemocomponente bolsa = new Hemocomponente();
+        Bolsa bolsa = new Bolsa();
         bolsa.setCodigoBolsa(codigo);
         bolsa.setInstituicaoAtualId(hemocentroId);
         bolsa.setTipo(TipoHemocomponente.valueOf(tipo));
@@ -139,7 +139,7 @@ public class AlocacaoSteps {
     // tudo ou nada: o status gravado da bolsa so muda se a alocacao foi aceita
     @E("a bolsa {string} continua/fica {string}")
     public void aBolsaComStatus(String codigo, String status) {
-        Hemocomponente bolsa = hemocomponentes.findById(bolsasPorCodigo.get(codigo)).orElseThrow();
+        Bolsa bolsa = hemocomponentes.findById(bolsasPorCodigo.get(codigo)).orElseThrow();
         assertThat(bolsa.getStatus().name()).isEqualTo(status);
     }
 

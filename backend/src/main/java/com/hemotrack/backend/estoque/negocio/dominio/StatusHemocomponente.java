@@ -5,5 +5,5 @@ public enum StatusHemocomponente {
     RESERVADO,    // alocado a uma requisicao (HU06).
     DESCARTADO,   // descartado pelo hemocentro.
     TRANSFUNDIDO  // utilizado no hospital.
-    // vencido nao e status gravado: e calculado por dataValidade (estaVencido).
+    // vencido nao e status gravado: e calculado por dataValidade (Bolsa.estaVencida).
 }

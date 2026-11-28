@@ -6,7 +6,7 @@ import java.time.temporal.ChronoUnit;
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
-import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
+import com.hemotrack.backend.estoque.negocio.dominio.Bolsa;
 import com.hemotrack.backend.estoque.negocio.dominio.SituacaoBolsa;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 
@@ -33,7 +33,7 @@ public record HemocomponenteResponse(
     Long instituicaoId,
     Long requisicaoAlocadaId
 ) {
-    public static HemocomponenteResponse de(Hemocomponente h, LocalDate hoje) {
+    public static HemocomponenteResponse de(Bolsa h, LocalDate hoje) {
         return new HemocomponenteResponse(
             h.getId(),
             h.getCodigoBolsa(),

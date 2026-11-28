@@ -38,9 +38,9 @@ import com.hemotrack.backend.compartilhado.excecoes.DadosInvalidosException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
 import com.hemotrack.backend.estoque.apresentacao.HemocomponenteRequest;
 import com.hemotrack.backend.estoque.apresentacao.HemocomponenteResponse;
-import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
+import com.hemotrack.backend.estoque.dados.BolsaRepository;
 import com.hemotrack.backend.estoque.negocio.aplicacao.EstoqueService;
-import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
+import com.hemotrack.backend.estoque.negocio.dominio.Bolsa;
 import com.hemotrack.backend.estoque.negocio.dominio.SituacaoBolsa;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 
@@ -59,7 +59,7 @@ class EstoqueServiceTest {
     private InstituicaoRepository instituicaoRepository;
 
     @Mock
-    private HemocomponenteRepository hemocomponenteRepository;
+    private BolsaRepository bolsaRepository;
 
     private EstoqueService service;
 
@@ -69,7 +69,7 @@ class EstoqueServiceTest {
     void montarService() {
         Clock relogio = Clock.fixed(Instant.parse("2026-11-09T12:00:00Z"), ZoneOffset.UTC);
         // Acesso de verdade sobre o repositorio falso: o Estoque so fala com a interface publica dele
-        service = new EstoqueService(new InstituicaoService(instituicaoRepository), hemocomponenteRepository, relogio);
+        service = new EstoqueService(new InstituicaoService(instituicaoRepository), bolsaRepository, relogio);
     }
 
     // ---------- montagem dos dados ----------
@@ -86,11 +86,11 @@ class EstoqueServiceTest {
     }
 
     private void saveDevolveOQueRecebeu() {
-        when(hemocomponenteRepository.save(any(Hemocomponente.class))).thenAnswer(chamada -> chamada.getArgument(0));
+        when(bolsaRepository.save(any(Bolsa.class))).thenAnswer(chamada -> chamada.getArgument(0));
     }
 
-    private Hemocomponente bolsa(String codigo, StatusHemocomponente status, int diasParaVencer) {
-        Hemocomponente h = new Hemocomponente();
+    private Bolsa bolsa(String codigo, StatusHemocomponente status, int diasParaVencer) {
+        Bolsa h = new Bolsa();
         h.setCodigoBolsa(codigo);
         h.setInstituicaoAtualId(HEMOCENTRO);
         h.setTipo(TipoHemocomponente.HEMACIAS);
@@ -124,11 +124,11 @@ class EstoqueServiceTest {
     @Test
     void cadastrarCodigoJaExistente_409() {
         existeInstituicao(HEMOCENTRO, TipoInstituicao.HEMOCENTRO);
-        when(hemocomponenteRepository.existsByCodigoBolsa("HMP-1")).thenReturn(true);
+        when(bolsaRepository.existsByCodigoBolsa("HMP-1")).thenReturn(true);
 
         assertThrows(ConflitoException.class, () -> service.cadastrar(operadorDoHemocentro, HEMOCENTRO,
             pedido("hmp-1", HOJE.minusDays(1), HOJE.plusDays(30))));
-        verify(hemocomponenteRepository, never()).save(any());
+        verify(bolsaRepository, never()).save(any());
     }
 
     @Test
@@ -181,7 +181,7 @@ class EstoqueServiceTest {
     @Test
     void listarEstoque_mostraCadaBolsaComSuaSituacao() {
         existeInstituicao(HEMOCENTRO, TipoInstituicao.HEMOCENTRO);
-        when(hemocomponenteRepository.findByInstituicaoAtualId(HEMOCENTRO)).thenReturn(new ArrayList<>(List.of(
+        when(bolsaRepository.findByInstituicaoAtualId(HEMOCENTRO)).thenReturn(new ArrayList<>(List.of(
             bolsa("DISPONIVEL", StatusHemocomponente.DISPONIVEL, 20),
             bolsa("RESERVADA", StatusHemocomponente.RESERVADO, 15),
             bolsa("UTILIZADA", StatusHemocomponente.TRANSFUNDIDO, 10),
@@ -204,7 +204,7 @@ class EstoqueServiceTest {
     @Test
     void listarEstoque_ordenaPelaValidadeMaisProxima() {
         existeInstituicao(HEMOCENTRO, TipoInstituicao.HEMOCENTRO);
-        when(hemocomponenteRepository.findByInstituicaoAtualId(HEMOCENTRO)).thenReturn(new ArrayList<>(List.of(
+        when(bolsaRepository.findByInstituicaoAtualId(HEMOCENTRO)).thenReturn(new ArrayList<>(List.of(
             bolsa("C", StatusHemocomponente.DISPONIVEL, 30),
             bolsa("A", StatusHemocomponente.DISPONIVEL, 2),
             bolsa("B", StatusHemocomponente.DISPONIVEL, 10)

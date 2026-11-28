@@ -8,7 +8,7 @@ import java.util.List;
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
-import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
+import com.hemotrack.backend.estoque.negocio.dominio.Bolsa;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 
 /**
@@ -34,16 +34,16 @@ public record BolsaDoEstoque(
     StatusHemocomponente status,
     boolean emTransito) {
 
-    public static BolsaDoEstoque de(Hemocomponente h) {
+    public static BolsaDoEstoque de(Bolsa h) {
         return new BolsaDoEstoque(h.getId(), h.getCodigoBolsa(), h.getBolsaOrigemId(),
             h.getInstituicaoAtualId(), h.getRequisicaoAlocadaId(), h.getTipo(), h.getAbo(), h.getRh(),
             h.getVolumeMl(), h.getDataColeta(), h.getDataValidade(), h.getDataProcessamento(),
             h.getStatus(), h.isEmTransito());
     }
 
-    public static List<BolsaDoEstoque> de(List<Hemocomponente> bolsas) {
+    public static List<BolsaDoEstoque> de(List<Bolsa> bolsas) {
         List<BolsaDoEstoque> resposta = new ArrayList<>();
-        for (Hemocomponente h : bolsas) {
+        for (Bolsa h : bolsas) {
             resposta.add(de(h));
         }
         return resposta;

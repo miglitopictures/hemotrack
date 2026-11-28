@@ -23,9 +23,9 @@ import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.config.TelemetriaService;
-import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
+import com.hemotrack.backend.estoque.dados.BolsaRepository;
 import com.hemotrack.backend.estoque.negocio.aplicacao.BolsasDoEstoque;
-import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
+import com.hemotrack.backend.estoque.negocio.dominio.Bolsa;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 import com.hemotrack.backend.indicadores.apresentacao.IndicadoresResponse;
 import com.hemotrack.backend.indicadores.apresentacao.IndicadoresResponse.DemandaComponente;
@@ -51,7 +51,7 @@ class IndicadoresServiceTest {
     private RequisicaoRepository requisicaoRepository;
 
     @Mock
-    private HemocomponenteRepository hemocomponenteRepository;
+    private BolsaRepository bolsaRepository;
 
     private IndicadoresService service;
 
@@ -60,14 +60,14 @@ class IndicadoresServiceTest {
         // Requisicao e Estoque de verdade sobre os repositorios falsos
         RequisicaoService requisicoes = new RequisicaoService(requisicaoRepository,
             new TelemetriaService(new SimpleMeterRegistry(), ObservationRegistry.create()));
-        service = new IndicadoresService(requisicoes, new BolsasDoEstoque(hemocomponenteRepository),
+        service = new IndicadoresService(requisicoes, new BolsasDoEstoque(bolsaRepository),
             Clock.fixed(AGORA, ZoneOffset.UTC));
     }
 
     // ---------- montagem dos dados ----------
 
-    private Hemocomponente bolsa(TipoABO abo, FatorRh rh, int diasParaVencer) {
-        Hemocomponente h = new Hemocomponente();
+    private Bolsa bolsa(TipoABO abo, FatorRh rh, int diasParaVencer) {
+        Bolsa h = new Bolsa();
         h.setTipo(TipoHemocomponente.HEMACIAS);
         h.setAbo(abo);
         h.setRh(rh);
@@ -76,8 +76,8 @@ class IndicadoresServiceTest {
         return h;
     }
 
-    private void estoque(Hemocomponente... bolsas) {
-        when(hemocomponenteRepository.findByStatus(StatusHemocomponente.DISPONIVEL)).thenReturn(List.of(bolsas));
+    private void estoque(Bolsa... bolsas) {
+        when(bolsaRepository.findByStatus(StatusHemocomponente.DISPONIVEL)).thenReturn(List.of(bolsas));
     }
 
     private Requisicao requisicao(TipoHemocomponente tipo, StatusRequisicao status) {
