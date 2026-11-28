@@ -18,11 +18,11 @@ import com.hemotrack.backend.acesso.negocio.dominio.StatusInstituicao;
 import com.hemotrack.backend.acesso.negocio.dominio.Usuario;
 import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
 import com.hemotrack.backend.expedicao.negocio.aplicacao.MonitoramentoService;
-import com.hemotrack.backend.model.indicadores.dto.IndicadoresResponse;
+import com.hemotrack.backend.indicadores.apresentacao.IndicadoresResponse;
+import com.hemotrack.backend.indicadores.negocio.aplicacao.IndicadoresService;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
-import com.hemotrack.backend.service.IndicadoresService;
 
 // HU09: "os dados utilizados serao sinteticos". Com hemotrack.seed.dados-sinteticos=true a aplicacao
 // sobe com instituicoes, bolsas e requisicoes de demonstracao. O Spring sobe de verdade (banco H2 em

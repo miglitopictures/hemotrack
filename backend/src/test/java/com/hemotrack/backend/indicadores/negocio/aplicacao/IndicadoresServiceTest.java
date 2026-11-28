@@ -1,4 +1,4 @@
-package com.hemotrack.backend.service;
+package com.hemotrack.backend.indicadores.negocio.aplicacao;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
@@ -22,9 +22,10 @@ import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
 import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
-import com.hemotrack.backend.model.indicadores.dto.IndicadoresResponse;
-import com.hemotrack.backend.model.indicadores.dto.IndicadoresResponse.DemandaComponente;
-import com.hemotrack.backend.model.indicadores.dto.IndicadoresResponse.EstoqueTipoSanguineo;
+import com.hemotrack.backend.indicadores.apresentacao.IndicadoresResponse;
+import com.hemotrack.backend.indicadores.apresentacao.IndicadoresResponse.DemandaComponente;
+import com.hemotrack.backend.indicadores.apresentacao.IndicadoresResponse.EstoqueTipoSanguineo;
+import com.hemotrack.backend.indicadores.negocio.aplicacao.IndicadoresService;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;

@@ -1,4 +1,4 @@
-package com.hemotrack.backend.model.indicadores.dto;
+package com.hemotrack.backend.indicadores.apresentacao;
 
 import java.time.Instant;
 import java.util.List;

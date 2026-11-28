@@ -1,11 +1,10 @@
-package com.hemotrack.backend.cotrollers;
+package com.hemotrack.backend.indicadores.apresentacao;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.hemotrack.backend.model.indicadores.dto.IndicadoresResponse;
-import com.hemotrack.backend.service.IndicadoresService;
+import com.hemotrack.backend.indicadores.negocio.aplicacao.IndicadoresService;
 
 // HU09: painel de indicadores da operacao (qualquer usuario autenticado)
 @RestController
