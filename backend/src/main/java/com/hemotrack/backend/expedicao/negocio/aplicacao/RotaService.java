@@ -1,4 +1,4 @@
-package com.hemotrack.backend.service;
+package com.hemotrack.backend.expedicao.negocio.aplicacao;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,7 +10,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
 import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
-import com.hemotrack.backend.model.requisicao.dto.RotaResponse;
+import com.hemotrack.backend.expedicao.apresentacao.RotaResponse;
+import com.hemotrack.backend.expedicao.dados.MapaTransporte;
+import com.hemotrack.backend.expedicao.negocio.dominio.GrafoTransporte;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;

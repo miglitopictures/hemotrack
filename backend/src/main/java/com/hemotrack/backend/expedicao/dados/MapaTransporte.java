@@ -1,4 +1,4 @@
-package com.hemotrack.backend.service;
+package com.hemotrack.backend.expedicao.dados;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Component;
+
+import com.hemotrack.backend.expedicao.negocio.dominio.GrafoTransporte;
 
 /**
  * HU07: mapa fixo e simplificado de municipios de Pernambuco.

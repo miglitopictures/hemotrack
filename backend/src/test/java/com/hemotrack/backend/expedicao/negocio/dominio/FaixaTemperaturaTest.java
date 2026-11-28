@@ -1,4 +1,4 @@
-package com.hemotrack.backend.model.sangue;
+package com.hemotrack.backend.expedicao.negocio.dominio;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
+import com.hemotrack.backend.expedicao.negocio.dominio.FaixaTemperatura;
 
 /**
  * HU08: faixa de temperatura de transporte de cada hemocomponente

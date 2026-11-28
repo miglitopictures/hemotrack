@@ -1,4 +1,4 @@
-package com.hemotrack.backend.service;
+package com.hemotrack.backend.expedicao.dados;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -7,7 +7,8 @@ import java.util.Random;
 import org.springframework.stereotype.Component;
 
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
-import com.hemotrack.backend.model.sangue.FaixaTemperatura;
+import com.hemotrack.backend.expedicao.negocio.dominio.FaixaTemperatura;
+import com.hemotrack.backend.expedicao.negocio.dominio.SensorTemperatura;
 
 /**
  * HU08: temperatura simulada.

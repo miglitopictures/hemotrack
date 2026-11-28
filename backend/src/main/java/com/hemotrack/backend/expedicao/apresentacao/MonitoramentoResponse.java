@@ -1,9 +1,9 @@
-package com.hemotrack.backend.model.requisicao.dto;
+package com.hemotrack.backend.expedicao.apresentacao;
 
 import java.time.Instant;
 import java.util.List;
 
-import com.hemotrack.backend.model.sangue.FaixaTemperatura;
+import com.hemotrack.backend.expedicao.negocio.dominio.FaixaTemperatura;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
 /**

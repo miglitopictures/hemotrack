@@ -15,14 +15,14 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.PatchMapping;
 
 import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
-import com.hemotrack.backend.model.requisicao.dto.RotaResponse;
+import com.hemotrack.backend.expedicao.apresentacao.MonitoramentoResponse;
+import com.hemotrack.backend.expedicao.apresentacao.RotaResponse;
+import com.hemotrack.backend.expedicao.negocio.aplicacao.MonitoramentoService;
+import com.hemotrack.backend.expedicao.negocio.aplicacao.RotaService;
+import com.hemotrack.backend.expedicao.negocio.aplicacao.TransporteService;
 import com.hemotrack.backend.requisicao.negocio.aplicacao.RequisicaoService;
 import com.hemotrack.backend.requisicao.negocio.aplicacao.SelecaoService;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
-import com.hemotrack.backend.service.RotaService;
-import com.hemotrack.backend.model.requisicao.dto.MonitoramentoResponse;
-import com.hemotrack.backend.service.MonitoramentoService;
-import com.hemotrack.backend.service.TransporteService;
 
 import jakarta.validation.Valid;
 

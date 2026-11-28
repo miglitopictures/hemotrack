@@ -1,4 +1,4 @@
-package com.hemotrack.backend.service;
+package com.hemotrack.backend.expedicao.dados;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -8,7 +8,8 @@ import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
-import com.hemotrack.backend.model.sangue.FaixaTemperatura;
+import com.hemotrack.backend.expedicao.dados.SensorTemperaturaSimulado;
+import com.hemotrack.backend.expedicao.negocio.dominio.FaixaTemperatura;
 
 /**
  * HU08: a temperatura e simulada. A leitura precisa ser estavel (mesmo minuto, mesma leitura,

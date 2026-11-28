@@ -1,4 +1,4 @@
-package com.hemotrack.backend.service;
+package com.hemotrack.backend.expedicao.negocio.aplicacao;
 
 import java.time.Clock;
 import java.time.Instant;

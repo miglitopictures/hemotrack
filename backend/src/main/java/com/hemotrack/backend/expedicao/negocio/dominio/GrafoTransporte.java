@@ -1,4 +1,4 @@
-package com.hemotrack.backend.service;
+package com.hemotrack.backend.expedicao.negocio.dominio;
 
 import java.util.ArrayList;
 import java.util.Collections;

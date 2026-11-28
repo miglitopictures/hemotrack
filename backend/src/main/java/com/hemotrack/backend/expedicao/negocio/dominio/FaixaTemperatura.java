@@ -1,4 +1,4 @@
-package com.hemotrack.backend.model.sangue;
+package com.hemotrack.backend.expedicao.negocio.dominio;
 
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 

@@ -1,4 +1,4 @@
-package com.hemotrack.backend.service;
+package com.hemotrack.backend.expedicao.dados;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -7,6 +7,9 @@ import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+
+import com.hemotrack.backend.expedicao.dados.MapaTransporte;
+import com.hemotrack.backend.expedicao.negocio.dominio.GrafoTransporte;
 
 /**
  * HU07: mapa fixo e simplificado de municipios usado para planejar a rota

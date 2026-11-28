@@ -1,4 +1,4 @@
-package com.hemotrack.backend.service;
+package com.hemotrack.backend.expedicao.negocio.aplicacao;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -27,8 +27,12 @@ import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
 import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
 import com.hemotrack.backend.acesso.negocio.dominio.TipoInstituicao;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
-import com.hemotrack.backend.model.requisicao.dto.MonitoramentoResponse;
-import com.hemotrack.backend.model.requisicao.dto.MonitoramentoResponse.LeituraTemperatura;
+import com.hemotrack.backend.expedicao.apresentacao.MonitoramentoResponse;
+import com.hemotrack.backend.expedicao.apresentacao.MonitoramentoResponse.LeituraTemperatura;
+import com.hemotrack.backend.expedicao.dados.MapaTransporte;
+import com.hemotrack.backend.expedicao.negocio.aplicacao.MonitoramentoService;
+import com.hemotrack.backend.expedicao.negocio.aplicacao.RotaService;
+import com.hemotrack.backend.expedicao.negocio.dominio.SensorTemperatura;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
