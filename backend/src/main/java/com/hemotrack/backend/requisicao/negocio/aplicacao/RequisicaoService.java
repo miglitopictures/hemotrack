@@ -1,5 +1,6 @@
 package com.hemotrack.backend.requisicao.negocio.aplicacao;
 
+import java.time.Instant;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -61,6 +62,31 @@ public class RequisicaoService {
     return telemetria.consultar(() -> hospitalId != null
         ? repository.findByHospitalId(hospitalId) : repository.findAll());
 }
+
+    // ---------- interface publica para os outros contextos (Expedicao, Indicadores) ----------
+    // leituras sem a telemetria de consulta: a metrica hemotrack.requisicoes.consulta mede so a API de requisicoes.
+
+    public Requisicao carregar(Long id) {
+        return repository.findById(id).orElseThrow(NaoEncontradoException::requisicao);
+    }
+
+    public List<Requisicao> todas() {
+        return repository.findAll();
+    }
+
+    // HU08: I2 fica na raiz: ALOCADA -> EM_TRANSITO
+    public Requisicao despachar(Long id, Instant quando) {
+        Requisicao requisicao = carregar(id);
+        requisicao.despachar(quando);
+        return repository.save(requisicao);
+    }
+
+    // HU08: I2 fica na raiz: EM_TRANSITO -> ATENDIDA
+    public Requisicao confirmarRecebimento(Long id, Instant quando) {
+        Requisicao requisicao = carregar(id);
+        requisicao.confirmarRecebimento(quando);
+        return repository.save(requisicao);
+    }
 
     public  void remover(Long id) {
         Requisicao requisicao = buscarPorId(id);
