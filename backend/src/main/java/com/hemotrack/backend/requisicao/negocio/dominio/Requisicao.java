@@ -94,7 +94,7 @@ public class Requisicao {
         this.status = StatusRequisicao.ABERTA;
     }
 
-        // ---------- comportamento da raiz ----------
+    // ---------- comportamento da raiz ----------
 
     // o pedido como objeto de valor (as colunas tipo, abo, rh e volume_ml continuam as mesmas no banco)
     public PedidoDeHemocomponente pedido() {
