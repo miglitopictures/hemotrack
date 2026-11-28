@@ -8,12 +8,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
+import com.hemotrack.backend.estoque.negocio.aplicacao.BolsaDoEstoque;
 import com.hemotrack.backend.expedicao.negocio.aplicacao.MonitoramentoService;
 import com.hemotrack.backend.expedicao.negocio.aplicacao.RotaService;
 import com.hemotrack.backend.expedicao.negocio.aplicacao.TransporteService;
 import com.hemotrack.backend.requisicao.apresentacao.RequisicaoResponse;
-import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 
 // Expedicao: rota, despacho, recebimento e monitoramento do lote de uma requisicao.
 // Mesmas URLs de antes (/requisicoes/{id}/...): as rotas so mudaram de controller,
@@ -53,7 +52,7 @@ public class ExpedicaoController {
 
     // HU07/HU08: bolsas reservadas para a requisicao (o lote)
     @GetMapping("/{id}/bolsas")
-    List<Hemocomponente> listarBolsas(@PathVariable Long id) {
+    List<BolsaDoEstoque> listarBolsas(@PathVariable Long id) {
         return transporteService.listarBolsas(id);
     }
 

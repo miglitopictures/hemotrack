@@ -24,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 
 import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
+import com.hemotrack.backend.acesso.negocio.aplicacao.InstituicaoService;
 import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
 import com.hemotrack.backend.acesso.negocio.dominio.Papel;
 import com.hemotrack.backend.acesso.negocio.dominio.StatusInstituicao;
@@ -67,7 +68,8 @@ class EstoqueServiceTest {
     @BeforeEach
     void montarService() {
         Clock relogio = Clock.fixed(Instant.parse("2026-11-09T12:00:00Z"), ZoneOffset.UTC);
-        service = new EstoqueService(instituicaoRepository, hemocomponenteRepository, relogio);
+        // Acesso de verdade sobre o repositorio falso: o Estoque so fala com a interface publica dele
+        service = new EstoqueService(new InstituicaoService(instituicaoRepository), hemocomponenteRepository, relogio);
     }
 
     // ---------- montagem dos dados ----------

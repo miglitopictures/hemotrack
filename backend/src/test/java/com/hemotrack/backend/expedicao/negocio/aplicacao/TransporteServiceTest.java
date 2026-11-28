@@ -22,12 +22,19 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.observation.ObservationRegistry;
+
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
+import com.hemotrack.backend.config.TelemetriaService;
 import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
+import com.hemotrack.backend.estoque.negocio.aplicacao.BolsaDoEstoque;
+import com.hemotrack.backend.estoque.negocio.aplicacao.BolsasDoEstoque;
 import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.aplicacao.RequisicaoService;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 import com.hemotrack.backend.requisicao.negocio.dominio.RequisicaoDeTeste;
@@ -56,7 +63,10 @@ class TransporteServiceTest {
     @BeforeEach
     void montarService() {
         Clock relogio = Clock.fixed(AGORA, ZoneOffset.UTC);
-        service = new TransporteService(requisicaoRepository, hemocomponenteRepository, relogio);
+        // Requisicao e Estoque de verdade sobre os repositorios falsos: a Expedicao so fala com eles
+        RequisicaoService requisicoes = new RequisicaoService(requisicaoRepository,
+            new TelemetriaService(new SimpleMeterRegistry(), ObservationRegistry.create()));
+        service = new TransporteService(requisicoes, new BolsasDoEstoque(hemocomponenteRepository), relogio);
     }
 
     // ---------- montagem dos dados ----------
@@ -182,7 +192,7 @@ class TransporteServiceTest {
         existeRequisicao(StatusRequisicao.EM_TRANSITO);
         List<Hemocomponente> bolsas = bolsasDaRequisicao(true);
 
-        assertEquals(bolsas, service.listarBolsas(REQUISICAO));
+        assertEquals(BolsaDoEstoque.de(bolsas), service.listarBolsas(REQUISICAO));
     }
 
     @Test

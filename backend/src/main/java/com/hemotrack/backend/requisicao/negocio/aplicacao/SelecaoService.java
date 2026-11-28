@@ -12,9 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.hemotrack.backend.compartilhado.Validade;
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
-import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
-import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
-import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
+import com.hemotrack.backend.estoque.negocio.aplicacao.BolsaDoEstoque;
+import com.hemotrack.backend.estoque.negocio.aplicacao.BolsasDoEstoque;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.dominio.BolsaReservada;
 import com.hemotrack.backend.requisicao.negocio.dominio.Compatibilidade;
@@ -26,76 +25,62 @@ import com.hemotrack.backend.requisicao.negocio.dominio.Volume;
 /**
  * HU06: seleciona hemocomponentes compativeis para uma requisicao aceita
  * e reserva os escolhidos pelo hemocentro.
+ *
+ * As bolsas vem do Estoque pela interface publica dele (BolsasDoEstoque), nunca pelo repositorio.
  */
 @Service
 public class SelecaoService {
     private final RequisicaoRepository requisicaoRepository;
-    private final HemocomponenteRepository hemocomponenteRepository;
+    private final BolsasDoEstoque estoque;
     private final Clock relogio; // "hoje" vem do relogio da aplicacao (RelogioConfig), nao do computador
 
     public SelecaoService(RequisicaoRepository requisicaoRepository,
-                          HemocomponenteRepository hemocomponenteRepository,
+                          BolsasDoEstoque estoque,
                           Clock relogio) {
         this.requisicaoRepository = requisicaoRepository;
-        this.hemocomponenteRepository = hemocomponenteRepository;
+        this.estoque = estoque;
         this.relogio = relogio;
     }
 
     // bolsas do hemocentro que servem para a requisicao, validade mais proxima primeiro (FEFO).
-    public List<Hemocomponente> listarCompativeis(Long requisicaoId) {
+    public List<BolsaDoEstoque> listarCompativeis(Long requisicaoId) {
         Requisicao requisicao = buscarRequisicaoAceita(requisicaoId);
         LocalDate hoje = LocalDate.now(relogio);
 
-        List<Hemocomponente> doEstoque = hemocomponenteRepository.findByInstituicaoAtualIdAndStatus(
-            requisicao.getHemocentroId(), StatusHemocomponente.DISPONIVEL);
-
-        List<Hemocomponente> compativeis = new ArrayList<>();
-        for (Hemocomponente h : doEstoque) {
-            if (servePara(h, requisicao, hoje)) {
-                compativeis.add(h);
+        List<BolsaDoEstoque> compativeis = new ArrayList<>();
+        for (BolsaDoEstoque b : estoque.disponiveisNoHemocentro(requisicao.getHemocentroId())) {
+            if (servePara(b, requisicao, hoje)) {
+                compativeis.add(b);
             }
         }
 
-        compativeis.sort(Comparator.comparing(Hemocomponente::getDataValidade));
+        compativeis.sort(Comparator.comparing(BolsaDoEstoque::dataValidade));
         return compativeis;
     }
 
-        // caso de uso da HU06: a raiz decide se as bolsas servem (I5, I6, I7, tudo ou nada);
-    // o Estoque so grava a reserva depois que a raiz aceitou.
+    // caso de uso da HU06: o Estoque diz se as bolsas estao livres; a raiz decide se servem
+    // (I5, I6, I7, tudo ou nada); o Estoque so grava a reserva depois que a raiz aceitou.
     @Transactional
     public Requisicao alocar(Long requisicaoId, List<Long> hemocomponenteIds) {
         Requisicao requisicao = buscarRequisicaoAceita(requisicaoId);
         LocalDate hoje = LocalDate.now(relogio);
 
-        List<Hemocomponente> selecionados = hemocomponenteRepository.findAllById(hemocomponenteIds);
-        if (selecionados.size() != hemocomponenteIds.size()) {
-            throw NaoEncontradoException.hemocomponente();
-        }
-
-        // "bolsa livre" e regra do Estoque: reservada, descartada ou transfundida nao entra
         List<BolsaReservada> bolsas = new ArrayList<>();
-        for (Hemocomponente h : selecionados) {
-            if (h.getStatus() != StatusHemocomponente.DISPONIVEL) {
-                throw ConflitoException.bolsaNaoServe("Hemocomponente " + h.getId() + " não está disponível ou não é compatível");
-            }
-            bolsas.add(comoBolsaReservada(h));
+        for (BolsaDoEstoque b : estoque.livres(hemocomponenteIds)) {
+            bolsas.add(comoBolsaReservada(b));
         }
 
         requisicao.alocar(bolsas, hoje);
 
-        for (Hemocomponente h : selecionados) {
-            h.setStatus(StatusHemocomponente.RESERVADO);
-            h.setRequisicaoAlocadaId(requisicao.getId());
-        }
-        hemocomponenteRepository.saveAll(selecionados);
+        estoque.reservar(hemocomponenteIds, requisicao.getId());
         return requisicaoRepository.save(requisicao);
     }
 
     // a bolsa do Estoque vista pela Requisicao, no momento da alocacao
-    private BolsaReservada comoBolsaReservada(Hemocomponente h) {
-        return new BolsaReservada(h.getId(), h.getInstituicaoAtualId(), h.getTipo(),
-            new TipoSanguineo(h.getAbo(), h.getRh()), new Volume(h.getVolumeMl()),
-            new Validade(h.getDataValidade()));
+    private BolsaReservada comoBolsaReservada(BolsaDoEstoque b) {
+        return new BolsaReservada(b.id(), b.instituicaoAtualId(), b.tipo(),
+            new TipoSanguineo(b.abo(), b.rh()), new Volume(b.volumeMl()),
+            new Validade(b.dataValidade()));
     }
 
     private Requisicao buscarRequisicaoAceita(Long id) {
@@ -108,15 +93,15 @@ public class SelecaoService {
         return requisicao;
     }
 
-    // mesmo tipo, disponivel (nao reservada e nao vencida) e compativel em ABO/Rh.
-    private boolean servePara(Hemocomponente h, Requisicao requisicao, LocalDate hoje) {
-        if (h.getTipo() != requisicao.getTipo()) {
+    // mesmo tipo, nao vencida e compativel em ABO/Rh (o Estoque ja so manda as DISPONIVEIS).
+    private boolean servePara(BolsaDoEstoque b, Requisicao requisicao, LocalDate hoje) {
+        if (b.tipo() != requisicao.getTipo()) {
             return false;
         }
-        if (!h.estaDisponivel(hoje)) {
+        if (new Validade(b.dataValidade()).venceuEm(hoje)) {
             return false;
         }
         return Compatibilidade.podeReceber(requisicao.getTipo(),
-            h.getAbo(), h.getRh(), requisicao.getAbo(), requisicao.getRh());
+            b.abo(), b.rh(), requisicao.getAbo(), requisicao.getRh());
     }
 }

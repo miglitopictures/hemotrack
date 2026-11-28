@@ -24,6 +24,8 @@ import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.RegraVioladaException;
 import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
+import com.hemotrack.backend.estoque.negocio.aplicacao.BolsaDoEstoque;
+import com.hemotrack.backend.estoque.negocio.aplicacao.BolsasDoEstoque;
 import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
@@ -54,7 +56,8 @@ class SelecaoServiceTest {
 
     @BeforeEach
     void criarService() {
-        service = new SelecaoService(requisicaoRepository, hemocomponenteRepository, RELOGIO);
+        // o Estoque de verdade sobre o repositorio falso: o teste continua controlando as bolsas
+        service = new SelecaoService(requisicaoRepository, new BolsasDoEstoque(hemocomponenteRepository), RELOGIO);
     }
 
     // ---------- montagem dos dados ----------
@@ -112,7 +115,7 @@ class SelecaoServiceTest {
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(300)));
         estoqueDoHemocentro(List.of(oNegativo, bPositivo, plasmaA));
 
-        assertEquals(List.of(oNegativo), service.listarCompativeis(1L));
+        assertEquals(BolsaDoEstoque.de(List.of(oNegativo)), service.listarCompativeis(1L));
     }
 
     @Test
@@ -123,7 +126,7 @@ class SelecaoServiceTest {
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(300)));
         estoqueDoHemocentro(List.of(vencida, valida));
 
-        assertEquals(List.of(valida), service.listarCompativeis(1L));
+        assertEquals(BolsaDoEstoque.de(List.of(valida)), service.listarCompativeis(1L));
     }
 
     @Test
@@ -135,7 +138,7 @@ class SelecaoServiceTest {
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(300)));
         estoqueDoHemocentro(List.of(vence20, vence3, vence10));
 
-        assertEquals(List.of(vence3, vence10, vence20), service.listarCompativeis(1L));
+        assertEquals(BolsaDoEstoque.de(List.of(vence3, vence10, vence20)), service.listarCompativeis(1L));
     }
 
     // ---------- alocar ----------
