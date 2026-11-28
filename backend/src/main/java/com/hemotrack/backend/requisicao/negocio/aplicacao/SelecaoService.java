@@ -1,5 +1,6 @@
 package com.hemotrack.backend.requisicao.negocio.aplicacao;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,17 +28,20 @@ import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 public class SelecaoService {
     private final RequisicaoRepository requisicaoRepository;
     private final HemocomponenteRepository hemocomponenteRepository;
+    private final Clock relogio; // "hoje" vem do relogio da aplicacao (RelogioConfig), nao do computador
 
     public SelecaoService(RequisicaoRepository requisicaoRepository,
-                          HemocomponenteRepository hemocomponenteRepository) {
+                          HemocomponenteRepository hemocomponenteRepository,
+                          Clock relogio) {
         this.requisicaoRepository = requisicaoRepository;
         this.hemocomponenteRepository = hemocomponenteRepository;
+        this.relogio = relogio;
     }
 
     // bolsas do hemocentro que servem para a requisicao, validade mais proxima primeiro (FEFO).
     public List<Hemocomponente> listarCompativeis(Long requisicaoId) {
         Requisicao requisicao = buscarRequisicaoAceita(requisicaoId);
-        LocalDate hoje = LocalDate.now();
+        LocalDate hoje = LocalDate.now(relogio);
 
         List<Hemocomponente> doEstoque = hemocomponenteRepository.findByInstituicaoAtualIdAndStatus(
             requisicao.getHemocentroId(), StatusHemocomponente.DISPONIVEL);
@@ -57,7 +61,7 @@ public class SelecaoService {
     @Transactional
     public Requisicao alocar(Long requisicaoId, List<Long> hemocomponenteIds) {
         Requisicao requisicao = buscarRequisicaoAceita(requisicaoId);
-        LocalDate hoje = LocalDate.now();
+        LocalDate hoje = LocalDate.now(relogio);
 
         List<Hemocomponente> selecionados = hemocomponenteRepository.findAllById(hemocomponenteIds);
         if (selecionados.size() != hemocomponenteIds.size()) {
