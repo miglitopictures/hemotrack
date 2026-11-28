@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
-import com.hemotrack.backend.requisicao.negocio.dominio.Compatibilidade;
 
 class CompatibilidadeTest {
     

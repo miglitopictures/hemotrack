@@ -164,6 +164,22 @@ public class Requisicao {
         this.status = StatusRequisicao.ALOCADA;
     }
 
+    // I2: ALOCADA -> EM_TRANSITO (o hemocentro despacha o lote)
+    public void despachar(Instant quando) {
+        exigirStatus(StatusRequisicao.ALOCADA,
+            "Requisição precisa estar ALOCADA (está " + status + ")");
+        this.dataEnvio = Objects.requireNonNull(quando, "Data de envio é obrigatória");
+        this.status = StatusRequisicao.EM_TRANSITO;
+    }
+
+    // I2: EM_TRANSITO -> ATENDIDA (o hospital confirma o recebimento)
+    public void confirmarRecebimento(Instant quando) {
+        exigirStatus(StatusRequisicao.EM_TRANSITO,
+            "Requisição precisa estar EM_TRANSITO (está " + status + ")");
+        this.dataEntrega = Objects.requireNonNull(quando, "Data de entrega é obrigatória");
+        this.status = StatusRequisicao.ATENDIDA;
+    }
+
     private void exigirStatus(StatusRequisicao esperado, String mensagem) {
         if (status != esperado) {
             throw ConflitoException.transicaoInvalida(mensagem);
