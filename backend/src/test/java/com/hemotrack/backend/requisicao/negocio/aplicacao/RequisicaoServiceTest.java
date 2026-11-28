@@ -33,6 +33,7 @@ import com.hemotrack.backend.config.TelemetriaService;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.dominio.Prioridade;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
+import com.hemotrack.backend.requisicao.negocio.dominio.RequisicaoDeTeste;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
 @ExtendWith (MockitoExtension.class)
@@ -61,9 +62,8 @@ class RequisicaoServiceTest {
     // o status nao esta no construtor: nasce ABERTA pelo valor padrao do campo no model.
     // cada chamada cria um objeto NOVO (os testes alteram status, volume etc.).
     private Requisicao requisicaoAberta() {
-        Requisicao novaRequisicao = new Requisicao(1L, null, 10L, TipoHemocomponente.HEMACIAS,
-                                                   TipoABO.O, FatorRh.NEGATIVO, 450.0, Prioridade.NORMAL);
-        return novaRequisicao;
+        return RequisicaoDeTeste.aberta(1L, 10L, TipoHemocomponente.HEMACIAS,
+                                        TipoABO.O, FatorRh.NEGATIVO, 450.0, Prioridade.NORMAL);
     }
 
     /*
@@ -106,7 +106,7 @@ class RequisicaoServiceTest {
         
         // preparar
         Requisicao requisicao = requisicaoAberta();
-        requisicao.setStatus(StatusRequisicao.ACEITA); // cenario proibido: ja foi aceita
+        RequisicaoDeTeste.levarPara(requisicao, StatusRequisicao.ACEITA, 7L); // cenario proibido: ja foi aceita
         when(repository.findById(1L)).thenReturn(Optional.of(requisicao));
         // sem stub de save: o service lanca antes (stub sem uso faria o modo estrito falhar)
 
@@ -200,7 +200,7 @@ class RequisicaoServiceTest {
     void recusar_requisicaoNaoAberta_lanca409MesmoSemMotivo() {
         // preparar
         Requisicao requisicao = requisicaoAberta();
-        requisicao.setStatus(StatusRequisicao.ACEITA);
+        RequisicaoDeTeste.levarPara(requisicao, StatusRequisicao.ACEITA, 7L);
         when(repository.findById(1L)).thenReturn(Optional.of(requisicao));
         
         // executar
@@ -242,7 +242,7 @@ class RequisicaoServiceTest {
     void alterarPrioridade_requisicaoNaoAberta_lanca409ENaoAltera(StatusRequisicao status) {
         // preparar
         Requisicao requisicaoSalva = requisicaoAberta();
-        requisicaoSalva.setStatus(status);
+        RequisicaoDeTeste.levarPara(requisicaoSalva, status, 7L);
 
         when(repository.findById(1L)).thenReturn(Optional.of(requisicaoSalva));
 
