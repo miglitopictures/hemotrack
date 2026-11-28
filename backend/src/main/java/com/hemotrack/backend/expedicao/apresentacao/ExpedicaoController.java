@@ -12,6 +12,7 @@ import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
 import com.hemotrack.backend.expedicao.negocio.aplicacao.MonitoramentoService;
 import com.hemotrack.backend.expedicao.negocio.aplicacao.RotaService;
 import com.hemotrack.backend.expedicao.negocio.aplicacao.TransporteService;
+import com.hemotrack.backend.requisicao.apresentacao.RequisicaoResponse;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 
 // Expedicao: rota, despacho, recebimento e monitoramento do lote de uma requisicao.
@@ -40,14 +41,14 @@ public class ExpedicaoController {
 
     // HU08: hemocentro despacha o lote; ALOCADA -> EM_TRANSITO
     @PatchMapping("/{id}/enviar")
-    Requisicao enviar(@PathVariable Long id) {
-        return transporteService.enviar(id);
+    RequisicaoResponse enviar(@PathVariable Long id) {
+        return RequisicaoResponse.de(transporteService.enviar(id));
     }
 
     // HU08: hospital confirma o recebimento; EM_TRANSITO -> ATENDIDA ("Entregue")
     @PatchMapping("/{id}/receber")
-    Requisicao receber(@PathVariable Long id) {
-        return transporteService.receber(id);
+    RequisicaoResponse receber(@PathVariable Long id) {
+        return RequisicaoResponse.de(transporteService.receber(id));
     }
 
     // HU07/HU08: bolsas reservadas para a requisicao (o lote)
