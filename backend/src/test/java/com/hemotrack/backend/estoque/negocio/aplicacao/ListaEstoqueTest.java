@@ -12,7 +12,7 @@ package com.hemotrack.backend.estoque.negocio.aplicacao;
 
 /*
  * >>> IMPORTAÇÕES <<<
- * ListaEstoque fica no mesmo pacote (com.hemotrack.backend.service),
+ * ListaEstoque fica no mesmo pacote (com.hemotrack.backend.estoque.negocio.aplicacao),
  * por isso não precisa de import.
  *
  * Os imports abaixo são do JUnit 5, que já vem no Spring Boot pela
@@ -45,10 +45,8 @@ class ListaEstoqueTest {
     /*
      * Bolsa simplificada usada só nos testes, com os mesmos campos da
      * struct Bolsa em C. Assim o teste não depende da entidade da aplicação.
-     *
-     * Se quiserem testar com a entidade real, troquem BolsaTeste por Bolsa
-     * (e importem a classe, ex.: import com.hemotrack.backend.model.Bolsa;),
-     * ajustando os construtores e os getters (id() -> getId()).
+     * (e importem a classe, ex.: import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;),  
+     * Se quiserem testar com a entidade real, troquem BolsaTeste por Bolsa   * ajustando os construtores e os getters (id() -> getId()).
      */
     static final class BolsaTeste {
         private final long id;

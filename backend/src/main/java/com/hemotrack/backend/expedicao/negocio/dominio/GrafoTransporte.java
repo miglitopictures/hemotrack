@@ -85,9 +85,6 @@ public class GrafoTransporte {
     }
 
     /**
-import com.hemotrack.backend.service.GrafoTransporte;
-     * Adiciona uma conexão de mão única da origem ao destino.
-     *
      * Por exemplo, A -> B não cria automaticamente B -> A.
      *
      * @param origem local de partida

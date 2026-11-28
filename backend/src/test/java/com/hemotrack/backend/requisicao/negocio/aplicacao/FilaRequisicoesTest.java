@@ -12,8 +12,7 @@ package com.hemotrack.backend.requisicao.negocio.aplicacao;
 
 /*
  * >>> IMPORTAÇÕES <<<
- * FilaRequisicoes fica no mesmo pacote (com.hemotrack.backend.service),
- * por isso não precisa de import.
+ * FilaRequisicoes fica no mesmo pacote (com.hemotrack.backend.requisicao.negocio.aplicacao), * por isso não precisa de import.
  *
  * Os imports abaixo são do JUnit 5, que já vem no Spring Boot pela
  * dependência spring-boot-starter-test.
@@ -44,8 +43,7 @@ class FilaRequisicoesTest {
      * struct Requisicao em C.
      *
      * Para usar a entidade real, troquem RequisicaoTeste por Requisicao
-     * (e importem a classe, ex.: import com.hemotrack.backend.model.Requisicao;),
-     * ajustando o construtor e os getters (id() -> getId()).
+     * (e importem a classe, ex.: import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;),     * ajustando o construtor e os getters (id() -> getId()).
      */
     record RequisicaoTeste(long id, long hospitalId, String tipoComponente, double volumeMl) {
     }
