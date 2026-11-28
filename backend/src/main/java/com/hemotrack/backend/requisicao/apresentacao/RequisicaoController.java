@@ -13,10 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
-import com.hemotrack.backend.expedicao.negocio.aplicacao.MonitoramentoService;
-import com.hemotrack.backend.expedicao.negocio.aplicacao.RotaService;
-import com.hemotrack.backend.expedicao.negocio.aplicacao.TransporteService;
+import com.hemotrack.backend.estoque.negocio.aplicacao.BolsaDoEstoque;
 import com.hemotrack.backend.requisicao.negocio.aplicacao.RequisicaoService;
 import com.hemotrack.backend.requisicao.negocio.aplicacao.SelecaoService;
 
@@ -30,8 +27,7 @@ public class RequisicaoController {
     private final SelecaoService selecaoService;
 
     // instâncias injetadas pelo Spring no controller
-    RequisicaoController(RequisicaoService service, SelecaoService selecaoService, RotaService rotaService,
-                         TransporteService transporteService, MonitoramentoService monitoramentoService) {
+    RequisicaoController(RequisicaoService service, SelecaoService selecaoService) {
         this.service = service;
         this.selecaoService = selecaoService;
     }
@@ -78,7 +74,7 @@ public class RequisicaoController {
 
     // HU06: bolsas compativeis para uma requisicao aceita, validade mais proxima primeiro
     @GetMapping("/{id}/compativeis")
-    List<Hemocomponente> listarCompativeis(@PathVariable Long id) {
+    List<BolsaDoEstoque> listarCompativeis(@PathVariable Long id) {
         return selecaoService.listarCompativeis(id);
     }
 
