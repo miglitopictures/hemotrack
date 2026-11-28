@@ -4,11 +4,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
+import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
+import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
 import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
 import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
@@ -71,17 +71,16 @@ public class TransporteService {
     // bolsas reservadas para a requisicao (o lote), em qualquer etapa
     public List<Hemocomponente> listarBolsas(Long requisicaoId) {
         requisicaoRepository.findById(requisicaoId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Requisição não encontrada"));
+            .orElseThrow(NaoEncontradoException::requisicao);
         return hemocomponenteRepository.findByRequisicaoAlocadaId(requisicaoId);
     }
 
     private Requisicao buscarComStatus(Long requisicaoId, StatusRequisicao esperado) {
         Requisicao requisicao = requisicaoRepository.findById(requisicaoId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Requisição não encontrada"));
+            .orElseThrow(NaoEncontradoException::requisicao);
 
         if (requisicao.getStatus() != esperado) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                "Requisição precisa estar " + esperado + " (está " + requisicao.getStatus() + ")");
+            throw ConflitoException.transicaoInvalida("Requisição precisa estar " + esperado + " (está " + requisicao.getStatus() + ")");
         }
         return requisicao;
     }
