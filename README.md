@@ -5,15 +5,6 @@
 
 ![Logo Hemotrack](./assets/Cover_Hemotrack.png)
 
-## Entrega final: observabilidade
-
-A stack local agora inclui Prometheus, Grafana, Node Exporter, cAdvisor, Loki,
-Tempo, Alloy e carga sintetica, alem de banco, API e frontend.
-Veja [como executar e validar](docs/observabilidade/README.md) e o
-[guia de apresentacao para o grupo](docs/observabilidade/APRESENTACAO.md).
-Configure tambem `GRAFANA_ADMIN_PASSWORD`, `ADMIN_EMAIL` e `ADMIN_SENHA` no `.env`.
-O Actuator usa a porta interna 8082; `/actuator/**` nao e servido pela porta publica.
-
 ## O que é o HemoTrack?
 
 Uma aplicação web que gerencia e distribui hemocomponentes (bolsas de sangue) entre hemocentros e hospitais. O sistema controla estoque, recebe requisições de hospitais, seleciona bolsas compatíveis (por tipo sanguíneo e validade), calcula rotas de entrega respeitando a cadeia fria, e monitora a temperatura durante o transporte.
@@ -28,6 +19,32 @@ Uma aplicação web que gerencia e distribui hemocomponentes (bolsas de sangue) 
 | **Containers** | Docker (multi-stage) + Docker Compose (Postgres + API + frontend com nginx) |
 | **Versionamento** | Git/GitHub |
 | **Docs** | Markdown |
+
+---
+
+## Entrega final: observabilidade
+
+A stack local agora inclui Prometheus, Grafana, Node Exporter, cAdvisor, Loki,
+Tempo, Alloy e carga sintetica, alem de banco, API e frontend.
+Veja [como executar e validar](docs/observabilidade/README.md) e o
+[guia de apresentacao para o grupo](docs/observabilidade/APRESENTACAO.md).
+Configure tambem `GRAFANA_ADMIN_PASSWORD`, `ADMIN_EMAIL` e `ADMIN_SENHA` no `.env`.
+O Actuator usa a porta interna 8082; `/actuator/**` nao e servido pela porta publica.
+
+## Arquitetura (U2, Parte 3: refatoração DDD)
+
+Backend refatorado para DDD com BDD e TDD: um pacote por bounded context (`acesso`, `estoque`, `requisicao`, `expedicao`, `indicadores`), cada um com `apresentacao`, `negocio/aplicacao`, `negocio/dominio` e `dados`; agregados `Requisicao` e `Bolsa` com invariantes no domínio; cenários Gherkin rodando com Cucumber no `./mvnw clean verify` e teste de fumaça depois do deploy. A API, o banco e as métricas não mudaram.
+
+Detalhes (contextos, fronteiras, agregados, diferenças em relação à Parte 2, testes e evidências): **[`docs/arquitetura/refatoracao-ddd.md`](./docs/arquitetura/refatoracao-ddd.md)**.
+
+- **Aplicação:** https://hemotrack-nrbm.onrender.com
+- **API:** https://hemotrack-api-3ns9.onrender.com ([`/health`](https://hemotrack-api-3ns9.onrender.com/health) mostra a versão em produção)
+
+## Uso de IA (U2, Parte 3)
+
+Claude (Anthropic) usado e declarado conforme a PO-CESAR-021; as decisões e a validação de cada passo foram do grupo. Ver [Uso de IA](./docs/arquitetura/refatoracao-ddd.md#uso-de-ia).
+
+---
 
 ## Entregas
 
@@ -242,8 +259,9 @@ Desligado por padrão e nunca ligado no Render. Com Docker Compose, coloque `HEM
 hemotrack/
 ├── .github/workflows/ci.yml   ← esteira: testes, build, imagem e deploy
 ├── backend/                    ← API REST em Java/Spring Boot
-│   ├── src/main/java/         ← código-fonte
-│   ├── src/test/java/         ← testes (unitário, integração e aceitação)
+│   ├── src/main/java/         ← código-fonte, um pacote por bounded context (ver Arquitetura)
+│   ├── src/test/java/         ← testes (domínio, aplicação, BDD, aceitação, arquitetura)
+│   ├── src/test/resources/features/ ← cenários Gherkin (Cucumber)
 │   ├── Dockerfile             ← imagem da API (multi-stage, roda os testes no build)
 │   ├── pom.xml                ← dependências Maven
 │   └── mvnw / mvnw.cmd        ← Maven (não instale, usa esse)
@@ -252,13 +270,15 @@ hemotrack/
 │   ├── Dockerfile, nginx.conf ← imagem do frontend (build do Vite servido pelo nginx)
 │   ├── package.json           ← dependências npm
 │   └── vite.config.ts         ← configuração do Vite
+├── specs/                      ← specs (SDD) que originam os cenários BDD
 ├── docs/                       ← Documentação
+│   ├── arquitetura/           ← planejamento DDD da U2 (mapa de contextos, ADRs, cenários)
 │   ├── como-rodar.md          ← guia completo de execução e testes
 │   ├── historias.md           ← histórias de usuário (HU01-HU09)
 │   ├── api/                   ← contrato da API e modelo de domínio
 │   ├── deploy.md              ← CI/CD, Render e variáveis de ambiente
 │   ├── desafio-pi.md          ← entrega do Desafio do PI (testes, pipeline, decisões)
-│   ├── evidencias/            ← prints das entregas E1, E2 e E3
+│   ├── evidencias/            ← prints das entregas (E1 a E3 e U2 Parte 3)
 │   ├── telemetria.md          ← métricas via OpenTelemetry + Grafana Cloud
 │   └── notas/                 ← notas de design
 ├── compose.yaml                ← Postgres + API + frontend com um comando
@@ -272,15 +292,15 @@ hemotrack/
 
 | # | Descrição | Status |
 |---|-----------|--------|
-| HU01 | Cadastro e login de instituição | ✅ Pronto |
-| HU02 | Gerenciar estoque de hemocomponentes | ✅ Pronto |
-| HU03 | Criar requisição de sangue | ✅ Pronto |
-| HU04 | Visualizar e acompanhar requisições | ✅ Pronto |
-| HU05 | Aceitar ou recusar requisições | ✅ Pronto |
-| HU06 | Selecionar bolsas compatíveis | ✅ Pronto |
-| HU07 | Planejar rota de distribuição | ✅ Pronto |
-| HU08 | Monitorar transporte em tempo real | ✅ Pronto |
-| HU09 | Dashboard de indicadores | ✅ Pronto |
+| HU01 | Cadastro e login de instituição | Pronto |
+| HU02 | Gerenciar estoque de hemocomponentes | Pronto |
+| HU03 | Criar requisição de sangue | Pronto |
+| HU04 | Visualizar e acompanhar requisições | Pronto |
+| HU05 | Aceitar ou recusar requisições | Pronto |
+| HU06 | Selecionar bolsas compatíveis | Pronto |
+| HU07 | Planejar rota de distribuição | Pronto |
+| HU08 | Monitorar transporte em tempo real | Pronto |
+| HU09 | Dashboard de indicadores | Pronto |
 
 Ver detalhes completos em [`docs/historias.md`](./docs/historias.md).
 
