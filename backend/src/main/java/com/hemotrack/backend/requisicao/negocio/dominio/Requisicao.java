@@ -1,12 +1,14 @@
 package com.hemotrack.backend.requisicao.negocio.dominio;
 
 import java.time.Instant;
+import java.util.Objects;
 
 import org.hibernate.annotations.CreationTimestamp;
 
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
+import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 
 import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
@@ -75,6 +77,65 @@ public class Requisicao {
         this.prioridade = prioridade;
     }
 
+        // construtor de dominio: a requisicao nasce ABERTA a partir do pedido do hospital.
+    // I1 (volume maior que zero) ja e garantida pelo objeto de valor Volume dentro do pedido.
+    public Requisicao(Long hospitalId, PedidoDeHemocomponente pedido, Prioridade prioridade, String observacoes) {
+        this.hospitalId = Objects.requireNonNull(hospitalId, "Hospital é obrigatório");
+        Objects.requireNonNull(pedido, "Pedido é obrigatório");
+        this.prioridade = Objects.requireNonNull(prioridade, "Prioridade é obrigatória");
+        this.tipo = pedido.tipo();
+        this.abo = pedido.tipoSanguineo().abo();
+        this.rh = pedido.tipoSanguineo().rh();
+        this.volumeMl = pedido.volume().mililitros();
+        this.observacoes = observacoes;
+        this.status = StatusRequisicao.ABERTA;
+    }
+
+        // ---------- comportamento da raiz ----------
+
+    // o pedido como objeto de valor (as colunas tipo, abo, rh e volume_ml continuam as mesmas no banco)
+    public PedidoDeHemocomponente pedido() {
+        return new PedidoDeHemocomponente(tipo, new TipoSanguineo(abo, rh), new Volume(volumeMl));
+    }
+
+    // I2: ABERTA -> ACEITA
+    public void aceitar(Long hemocentroId) {
+        exigirStatus(StatusRequisicao.ABERTA, "Requisição não está aberta");
+        this.hemocentroId = Objects.requireNonNull(hemocentroId, "Hemocentro é obrigatório");
+        this.status = StatusRequisicao.ACEITA;
+    }
+
+    // I2: ABERTA -> RECUSADA; I3: sempre com motivo.
+    // o status e conferido antes do motivo (nao aberta + sem motivo responde 409, como antes).
+    public void recusar(String motivo) {
+        exigirStatus(StatusRequisicao.ABERTA, "Requisição não está aberta");
+        MotivoRecusa motivoRecusa = new MotivoRecusa(motivo);
+        this.motivoRecusa = motivoRecusa.texto();
+        this.status = StatusRequisicao.RECUSADA;
+    }
+
+    // I4: so requisicao ABERTA pode ser alterada
+    public void alterarPrioridade(Prioridade novaPrioridade) {
+        exigirStatus(StatusRequisicao.ABERTA, "Requisição não está aberta");
+        this.prioridade = Objects.requireNonNull(novaPrioridade, "Prioridade é obrigatória");
+    }
+
+    // I2: de ABERTA, ACEITA ou ALOCADA pode ir a CANCELADA
+    public void cancelar() {
+        boolean podeCancelar = status == StatusRequisicao.ABERTA
+            || status == StatusRequisicao.ACEITA
+            || status == StatusRequisicao.ALOCADA;
+        if (!podeCancelar) {
+            throw ConflitoException.transicaoInvalida("Requisição não pode ser cancelada (está " + status + ")");
+        }
+        this.status = StatusRequisicao.CANCELADA;
+    }
+
+    private void exigirStatus(StatusRequisicao esperado, String mensagem) {
+        if (status != esperado) {
+            throw ConflitoException.transicaoInvalida(mensagem);
+        }
+    }
 
     // Getters e Setters
     
