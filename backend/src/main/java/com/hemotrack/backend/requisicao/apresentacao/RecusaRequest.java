@@ -1,4 +1,4 @@
-package com.hemotrack.backend.model.requisicao.dto;
+package com.hemotrack.backend.requisicao.apresentacao;
 
 public class RecusaRequest {
 

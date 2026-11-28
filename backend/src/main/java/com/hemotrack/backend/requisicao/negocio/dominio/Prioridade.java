@@ -1,4 +1,4 @@
-package com.hemotrack.backend.model.requisicao;
+package com.hemotrack.backend.requisicao.negocio.dominio;
 
 public enum Prioridade {
     NORMAL, EMERGENCIA, URGENCIA

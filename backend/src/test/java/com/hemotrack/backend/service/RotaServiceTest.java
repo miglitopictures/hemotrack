@@ -21,10 +21,10 @@ import org.springframework.web.server.ResponseStatusException;
 import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
 import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
 import com.hemotrack.backend.acesso.negocio.dominio.TipoInstituicao;
-import com.hemotrack.backend.model.requisicao.Requisicao;
-import com.hemotrack.backend.model.requisicao.StatusRequisicao;
 import com.hemotrack.backend.model.requisicao.dto.RotaResponse;
-import com.hemotrack.backend.repositories.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
+import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
 /**
  * HU07: planejar a distribuicao do hemocentro ate o hospital da requisicao.

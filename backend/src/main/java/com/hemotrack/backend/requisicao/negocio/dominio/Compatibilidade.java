@@ -1,4 +1,4 @@
-package com.hemotrack.backend.model.sangue;
+package com.hemotrack.backend.requisicao.negocio.dominio;
 
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;

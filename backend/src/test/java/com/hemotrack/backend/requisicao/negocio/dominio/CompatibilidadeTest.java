@@ -1,6 +1,6 @@
 // criando teste de compatibilidade para testar o TDD.
 
-package com.hemotrack.backend.model.sangue;
+package com.hemotrack.backend.requisicao.negocio.dominio;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
+import com.hemotrack.backend.requisicao.negocio.dominio.Compatibilidade;
 
 class CompatibilidadeTest {
     

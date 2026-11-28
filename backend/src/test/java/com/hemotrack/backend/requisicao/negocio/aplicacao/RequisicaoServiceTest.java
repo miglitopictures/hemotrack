@@ -1,4 +1,4 @@
-package com.hemotrack.backend.service;
+package com.hemotrack.backend.requisicao.negocio.aplicacao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -29,10 +29,11 @@ import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.config.TelemetriaService;
-import com.hemotrack.backend.model.requisicao.Prioridade;
-import com.hemotrack.backend.model.requisicao.Requisicao;
-import com.hemotrack.backend.model.requisicao.StatusRequisicao;
-import com.hemotrack.backend.repositories.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.aplicacao.RequisicaoService;
+import com.hemotrack.backend.requisicao.negocio.dominio.Prioridade;
+import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
+import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
 @ExtendWith (MockitoExtension.class)
 class RequisicaoServiceTest {

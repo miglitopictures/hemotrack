@@ -1,4 +1,4 @@
-package com.hemotrack.backend.model.requisicao.dto;
+package com.hemotrack.backend.requisicao.apresentacao;
 
 import java.util.List;
 

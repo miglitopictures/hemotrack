@@ -1,8 +1,10 @@
-package com.hemotrack.backend.model.requisicao;
+package com.hemotrack.backend.requisicao.negocio.dominio;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
+
+import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
 /**
  * Requisicao.status e gravado no banco como ORDINAL (posicao no enum), sem @Enumerated(STRING).

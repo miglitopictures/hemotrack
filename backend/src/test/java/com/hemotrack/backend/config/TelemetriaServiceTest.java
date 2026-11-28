@@ -9,9 +9,9 @@ import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.Test;
 
 import com.hemotrack.backend.config.TelemetriaService;
-import com.hemotrack.backend.model.requisicao.Requisicao;
-import com.hemotrack.backend.repositories.RequisicaoRepository;
-import com.hemotrack.backend.service.RequisicaoService;
+import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.aplicacao.RequisicaoService;
+import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.ObservationRegistry;

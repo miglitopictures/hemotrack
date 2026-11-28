@@ -27,9 +27,9 @@ import org.springframework.web.server.ResponseStatusException;
 import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
 import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
-import com.hemotrack.backend.model.requisicao.Requisicao;
-import com.hemotrack.backend.model.requisicao.StatusRequisicao;
-import com.hemotrack.backend.repositories.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
+import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
 /**
  * HU08: o hemocentro despacha o lote (EM_TRANSITO) e o hospital confirma a entrega (ATENDIDA).

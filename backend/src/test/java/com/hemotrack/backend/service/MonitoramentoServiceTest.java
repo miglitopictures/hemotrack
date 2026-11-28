@@ -27,11 +27,11 @@ import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
 import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
 import com.hemotrack.backend.acesso.negocio.dominio.TipoInstituicao;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
-import com.hemotrack.backend.model.requisicao.Requisicao;
-import com.hemotrack.backend.model.requisicao.StatusRequisicao;
 import com.hemotrack.backend.model.requisicao.dto.MonitoramentoResponse;
 import com.hemotrack.backend.model.requisicao.dto.MonitoramentoResponse.LeituraTemperatura;
-import com.hemotrack.backend.repositories.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
+import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
 /**
  * HU08: monitorar o transporte. Posicao e temperatura sao simuladas.

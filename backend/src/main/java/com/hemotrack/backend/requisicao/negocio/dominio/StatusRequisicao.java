@@ -1,4 +1,4 @@
-package com.hemotrack.backend.model.requisicao;
+package com.hemotrack.backend.requisicao.negocio.dominio;
 
 public enum StatusRequisicao {
     ABERTA,    // Pendente (HU03/HU04). Requisição criada, aguardando análise do hemocentro.

@@ -1,8 +1,8 @@
-package com.hemotrack.backend.repositories;
+package com.hemotrack.backend.requisicao.dados;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import com.hemotrack.backend.model.requisicao.Requisicao;
+import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 
 import java.util.List;
 

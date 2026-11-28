@@ -11,13 +11,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.hemotrack.backend.model.requisicao.Requisicao;
-import com.hemotrack.backend.model.requisicao.StatusRequisicao;
 import com.hemotrack.backend.model.requisicao.dto.MonitoramentoResponse;
 import com.hemotrack.backend.model.requisicao.dto.MonitoramentoResponse.LeituraTemperatura;
 import com.hemotrack.backend.model.requisicao.dto.RotaResponse;
 import com.hemotrack.backend.model.sangue.FaixaTemperatura;
-import com.hemotrack.backend.repositories.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
+import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
 /**
  * HU08: monitora o transporte em andamento.

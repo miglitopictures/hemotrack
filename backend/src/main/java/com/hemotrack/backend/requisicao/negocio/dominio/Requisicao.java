@@ -1,4 +1,4 @@
-package com.hemotrack.backend.model.requisicao;
+package com.hemotrack.backend.requisicao.negocio.dominio;
 
 import java.time.Instant;
 

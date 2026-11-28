@@ -18,9 +18,9 @@ import com.hemotrack.backend.acesso.negocio.dominio.StatusInstituicao;
 import com.hemotrack.backend.acesso.negocio.dominio.Usuario;
 import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
 import com.hemotrack.backend.model.indicadores.dto.IndicadoresResponse;
-import com.hemotrack.backend.model.requisicao.Requisicao;
-import com.hemotrack.backend.model.requisicao.StatusRequisicao;
-import com.hemotrack.backend.repositories.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
+import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 import com.hemotrack.backend.service.IndicadoresService;
 import com.hemotrack.backend.service.MonitoramentoService;
 

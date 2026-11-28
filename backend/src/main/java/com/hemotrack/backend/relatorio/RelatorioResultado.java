@@ -2,7 +2,7 @@ package com.hemotrack.backend.relatorio;
 
 import java.util.Map;
 
-import com.hemotrack.backend.model.requisicao.Prioridade;
+import com.hemotrack.backend.requisicao.negocio.dominio.Prioridade;
 
 /**
  * Resultado do cruzamento requisições x estoque. Só contém inteiros (long), então somar

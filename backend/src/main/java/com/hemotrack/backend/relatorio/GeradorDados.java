@@ -7,7 +7,7 @@ import java.util.Random;
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
-import com.hemotrack.backend.model.requisicao.Prioridade;
+import com.hemotrack.backend.requisicao.negocio.dominio.Prioridade;
 
 /** Gera dados sintéticos reproduzíveis (mesma semente = mesmos dados). */
 public final class GeradorDados {
