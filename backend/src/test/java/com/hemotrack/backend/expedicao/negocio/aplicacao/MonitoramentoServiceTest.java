@@ -20,18 +20,16 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
 import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
 import com.hemotrack.backend.acesso.negocio.dominio.TipoInstituicao;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
+import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
+import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
 import com.hemotrack.backend.expedicao.apresentacao.MonitoramentoResponse;
 import com.hemotrack.backend.expedicao.apresentacao.MonitoramentoResponse.LeituraTemperatura;
 import com.hemotrack.backend.expedicao.dados.MapaTransporte;
-import com.hemotrack.backend.expedicao.negocio.aplicacao.MonitoramentoService;
-import com.hemotrack.backend.expedicao.negocio.aplicacao.RotaService;
 import com.hemotrack.backend.expedicao.negocio.dominio.SensorTemperatura;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
@@ -170,18 +168,18 @@ class MonitoramentoServiceTest {
     void soMonitoraRequisicaoEmTransito(StatusRequisicao status) {
         existeRequisicao(status);
 
-        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+        ConflitoException erro = assertThrows(ConflitoException.class,
             () -> serviceDepoisDe(Duration.ZERO).monitorar(REQUISICAO));
-        assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
+        assertEquals("transicao-invalida", erro.getCodigo());
     }
 
     @Test
     void requisicaoInexistente_retorna404() {
         when(requisicaoRepository.findById(REQUISICAO)).thenReturn(Optional.empty());
 
-        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+        NaoEncontradoException erro = assertThrows(NaoEncontradoException.class,
             () -> serviceDepoisDe(Duration.ZERO).monitorar(REQUISICAO));
-        assertEquals(HttpStatus.NOT_FOUND, erro.getStatusCode());
+        assertEquals("Requisição não encontrada", erro.getMessage());
     }
 
     // ---------- dados para a tela: rota com km e historico de temperatura ----------
