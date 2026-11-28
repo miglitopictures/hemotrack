@@ -21,9 +21,8 @@ import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.DadosInvalidosException;
 import com.hemotrack.backend.estoque.apresentacao.HemocomponenteRequest;
 import com.hemotrack.backend.estoque.apresentacao.HemocomponenteResponse;
-import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
-import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
-import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
+import com.hemotrack.backend.estoque.dados.BolsaRepository;
+import com.hemotrack.backend.estoque.negocio.dominio.Bolsa;
 
 /**
  * HU02: estoque de hemocomponentes. O hemocentro cadastra bolsas (nascem DISPONIVEL) e ve o
@@ -33,14 +32,14 @@ import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 public class EstoqueService {
 
     private final InstituicaoService instituicoes; // Acesso pela interface publica, nao pelo repositorio
-    private final HemocomponenteRepository hemocomponenteRepository;
+    private final BolsaRepository bolsaRepository;
     private final Clock relogio;
 
     public EstoqueService(InstituicaoService instituicoes,
-                          HemocomponenteRepository hemocomponenteRepository,
+                          BolsaRepository bolsaRepository,
                           Clock relogio) {
         this.instituicoes = instituicoes;
-        this.hemocomponenteRepository = hemocomponenteRepository;
+        this.bolsaRepository = bolsaRepository;
         this.relogio = relogio;
     }
 
@@ -49,11 +48,11 @@ public class EstoqueService {
         exigirAcesso(autenticado, instituicaoId);
         LocalDate hoje = LocalDate.now(relogio);
 
-        List<Hemocomponente> bolsas = new ArrayList<>(hemocomponenteRepository.findByInstituicaoAtualId(instituicaoId));
-        bolsas.sort(Comparator.comparing(Hemocomponente::getDataValidade));
+        List<Bolsa> bolsas = new ArrayList<>(bolsaRepository.findByInstituicaoAtualId(instituicaoId));
+        bolsas.sort(Comparator.comparing(Bolsa::getDataValidade));
 
         List<HemocomponenteResponse> estoque = new ArrayList<>();
-        for (Hemocomponente bolsa : bolsas) {
+        for (Bolsa bolsa : bolsas) {
             estoque.add(HemocomponenteResponse.de(bolsa, hoje));
         }
         return estoque;
@@ -80,11 +79,11 @@ public class EstoqueService {
 
         // o mesmo codigo digitado com espaco ou minusculo e a mesma bolsa
         String codigo = dados.codigoBolsa().trim().toUpperCase(Locale.ROOT);
-        if (hemocomponenteRepository.existsByCodigoBolsa(codigo)) {
+        if (bolsaRepository.existsByCodigoBolsa(codigo)) {
             throw ConflitoException.codigoBolsaEmUso(codigo);
         }
 
-        Hemocomponente bolsa = new Hemocomponente();
+        Bolsa bolsa = new Bolsa();
         bolsa.setCodigoBolsa(codigo);
         bolsa.setInstituicaoAtualId(instituicaoId);
         bolsa.setTipo(dados.tipo());
@@ -93,9 +92,8 @@ public class EstoqueService {
         bolsa.setVolumeMl(dados.volumeMl() != null ? dados.volumeMl() : volumePadrao(dados.tipo()));
         bolsa.setDataColeta(dados.dataColeta());
         bolsa.setDataValidade(dados.dataValidade());
-        bolsa.setStatus(StatusHemocomponente.DISPONIVEL);
 
-        return HemocomponenteResponse.de(hemocomponenteRepository.save(bolsa), hoje);
+        return HemocomponenteResponse.de(bolsaRepository.save(bolsa), hoje);
     }
 
     // mesmo criterio do MembroService: so a propria instituicao (aprovada), ou o ADMIN_SISTEMA

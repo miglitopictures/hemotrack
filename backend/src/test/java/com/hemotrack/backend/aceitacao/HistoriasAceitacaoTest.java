@@ -21,8 +21,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
-import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
-import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
+import com.hemotrack.backend.estoque.dados.BolsaRepository;
+import com.hemotrack.backend.estoque.negocio.dominio.Bolsa;
 
 // TESTES DE ACEITACAO: um cenario por historia, do ponto de vista de quem usa a API.
 //
@@ -50,7 +50,7 @@ class HistoriasAceitacaoTest {
 
     // HU02 (estoque) ainda nao tem rota na API: as bolsas do "Dado" entram direto pelo repositorio.
     @Autowired
-    private HemocomponenteRepository hemocomponentes;
+    private BolsaRepository hemocomponentes;
 
     // o banco e compartilhado entre os testes da classe: cada instituicao recebe CNPJ e e-mail unicos.
     private static final AtomicInteger SEQUENCIA = new AtomicInteger(1);
@@ -534,7 +534,7 @@ class HistoriasAceitacaoTest {
 
     // bolsa de hemacias O- (serve para a requisicao padrao dos testes) no estoque do hemocentro
     private long bolsaNoEstoque(long hemocentroId) {
-        Hemocomponente bolsa = new Hemocomponente();
+        Bolsa bolsa = new Bolsa();
         bolsa.setCodigoBolsa("BOLSA-TESTE-" + SEQUENCIA.getAndIncrement());
         bolsa.setInstituicaoAtualId(hemocentroId);
         bolsa.setTipo(TipoHemocomponente.HEMACIAS);
@@ -559,7 +559,7 @@ class HistoriasAceitacaoTest {
     // bolsa O- que vence hoje: entra direto pelo repositorio, porque a API (com razao) nao aceita cadastrar vencida
     private long bolsaVencidaNoEstoque(long hemocentroId) {
         LocalDate hoje = LocalDate.now(ZoneOffset.UTC);
-        Hemocomponente bolsa = new Hemocomponente();
+        Bolsa bolsa = new Bolsa();
         bolsa.setCodigoBolsa("BOLSA-VENCIDA-" + SEQUENCIA.getAndIncrement());
         bolsa.setInstituicaoAtualId(hemocentroId);
         bolsa.setTipo(TipoHemocomponente.HEMACIAS);

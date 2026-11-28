@@ -23,10 +23,10 @@ import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.RegraVioladaException;
-import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
+import com.hemotrack.backend.estoque.dados.BolsaRepository;
 import com.hemotrack.backend.estoque.negocio.aplicacao.BolsaDoEstoque;
 import com.hemotrack.backend.estoque.negocio.aplicacao.BolsasDoEstoque;
-import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
+import com.hemotrack.backend.estoque.negocio.dominio.Bolsa;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.dominio.Prioridade;
@@ -43,7 +43,7 @@ class SelecaoServiceTest {
     private RequisicaoRepository requisicaoRepository;
 
     @Mock
-    private HemocomponenteRepository hemocomponenteRepository;
+    private BolsaRepository bolsaRepository;
 
     // relogio fixo: o "hoje" do teste e sempre 01/12/2026 (o mesmo dia do cenario Gherkin da B.3),
     // nao importa em que dia a esteira rode.
@@ -57,7 +57,7 @@ class SelecaoServiceTest {
     @BeforeEach
     void criarService() {
         // o Estoque de verdade sobre o repositorio falso: o teste continua controlando as bolsas
-        service = new SelecaoService(requisicaoRepository, new BolsasDoEstoque(hemocomponenteRepository), RELOGIO);
+        service = new SelecaoService(requisicaoRepository, new BolsasDoEstoque(bolsaRepository), RELOGIO);
     }
 
     // ---------- montagem dos dados ----------
@@ -73,8 +73,8 @@ class SelecaoServiceTest {
                                         TipoABO.A, FatorRh.POSITIVO, volumeMl, Prioridade.NORMAL);
     }
 
-    private Hemocomponente bolsa(TipoHemocomponente tipo, TipoABO abo, FatorRh rh, int diasParaVencer, double volumeMl) {
-        Hemocomponente h = new Hemocomponente();
+    private Bolsa bolsa(TipoHemocomponente tipo, TipoABO abo, FatorRh rh, int diasParaVencer, double volumeMl) {
+        Bolsa h = new Bolsa();
         h.setTipo(tipo);
         h.setAbo(abo);
         h.setRh(rh);
@@ -85,12 +85,12 @@ class SelecaoServiceTest {
         return h;
     }
 
-    private Hemocomponente hemacias(TipoABO abo, FatorRh rh, int diasParaVencer) {
+    private Bolsa hemacias(TipoABO abo, FatorRh rh, int diasParaVencer) {
         return bolsa(TipoHemocomponente.HEMACIAS, abo, rh, diasParaVencer, 300);
     }
 
-    private void estoqueDoHemocentro(List<Hemocomponente> bolsas) {
-        when(hemocomponenteRepository.findByInstituicaoAtualIdAndStatus(HEMOCENTRO, StatusHemocomponente.DISPONIVEL))
+    private void estoqueDoHemocentro(List<Bolsa> bolsas) {
+        when(bolsaRepository.findByInstituicaoAtualIdAndStatus(HEMOCENTRO, StatusHemocomponente.DISPONIVEL))
             .thenReturn(bolsas);
     }
 
@@ -108,9 +108,9 @@ class SelecaoServiceTest {
 
     @Test
     void listarCompativeis_naoApresentaIncompativelNemOutroTipo() {
-        Hemocomponente oNegativo = hemacias(TipoABO.O, FatorRh.NEGATIVO, 10);
-        Hemocomponente bPositivo = hemacias(TipoABO.B, FatorRh.POSITIVO, 10);
-        Hemocomponente plasmaA = bolsa(TipoHemocomponente.PLASMA, TipoABO.A, FatorRh.POSITIVO, 10, 200);
+        Bolsa oNegativo = hemacias(TipoABO.O, FatorRh.NEGATIVO, 10);
+        Bolsa bPositivo = hemacias(TipoABO.B, FatorRh.POSITIVO, 10);
+        Bolsa plasmaA = bolsa(TipoHemocomponente.PLASMA, TipoABO.A, FatorRh.POSITIVO, 10, 200);
 
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(300)));
         estoqueDoHemocentro(List.of(oNegativo, bPositivo, plasmaA));
@@ -120,8 +120,8 @@ class SelecaoServiceTest {
 
     @Test
     void listarCompativeis_naoApresentaVencida() {
-        Hemocomponente vencida = hemacias(TipoABO.A, FatorRh.POSITIVO, -1);
-        Hemocomponente valida = hemacias(TipoABO.A, FatorRh.POSITIVO, 5);
+        Bolsa vencida = hemacias(TipoABO.A, FatorRh.POSITIVO, -1);
+        Bolsa valida = hemacias(TipoABO.A, FatorRh.POSITIVO, 5);
 
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(300)));
         estoqueDoHemocentro(List.of(vencida, valida));
@@ -131,9 +131,9 @@ class SelecaoServiceTest {
 
     @Test
     void listarCompativeis_priorizaValidadeMaisProxima() {
-        Hemocomponente vence20 = hemacias(TipoABO.A, FatorRh.POSITIVO, 20);
-        Hemocomponente vence3 = hemacias(TipoABO.O, FatorRh.NEGATIVO, 3);
-        Hemocomponente vence10 = hemacias(TipoABO.A, FatorRh.NEGATIVO, 10);
+        Bolsa vence20 = hemacias(TipoABO.A, FatorRh.POSITIVO, 20);
+        Bolsa vence3 = hemacias(TipoABO.O, FatorRh.NEGATIVO, 3);
+        Bolsa vence10 = hemacias(TipoABO.A, FatorRh.NEGATIVO, 10);
 
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(300)));
         estoqueDoHemocentro(List.of(vence20, vence3, vence10));
@@ -145,12 +145,12 @@ class SelecaoServiceTest {
 
     @Test
     void alocar_reservaBolsasEMarcaRequisicaoAlocada() {
-        Hemocomponente b1 = hemacias(TipoABO.A, FatorRh.POSITIVO, 10);
-        Hemocomponente b2 = hemacias(TipoABO.O, FatorRh.NEGATIVO, 5);
+        Bolsa b1 = hemacias(TipoABO.A, FatorRh.POSITIVO, 10);
+        Bolsa b2 = hemacias(TipoABO.O, FatorRh.NEGATIVO, 5);
         List<Long> ids = List.of(10L, 11L);
 
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(500)));
-        when(hemocomponenteRepository.findAllById(ids)).thenReturn(List.of(b1, b2));
+        when(bolsaRepository.findAllById(ids)).thenReturn(List.of(b1, b2));
         when(requisicaoRepository.save(any(Requisicao.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Requisicao resultado = service.alocar(1L, ids);
@@ -163,11 +163,11 @@ class SelecaoServiceTest {
 
     @Test
     void alocar_volumeInsuficiente_badRequestENaoReserva() {
-        Hemocomponente b1 = hemacias(TipoABO.A, FatorRh.POSITIVO, 10); // 300 ml
+        Bolsa b1 = hemacias(TipoABO.A, FatorRh.POSITIVO, 10); // 300 ml
         List<Long> ids = List.of(10L);
 
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(500)));
-        when(hemocomponenteRepository.findAllById(ids)).thenReturn(List.of(b1));
+        when(bolsaRepository.findAllById(ids)).thenReturn(List.of(b1));
 
         RegraVioladaException erro = assertThrows(RegraVioladaException.class,
             () -> service.alocar(1L, ids));
@@ -177,12 +177,12 @@ class SelecaoServiceTest {
 
     @Test
     void alocar_bolsaJaReservada_conflito() {
-        Hemocomponente reservada = hemacias(TipoABO.A, FatorRh.POSITIVO, 10);
+        Bolsa reservada = hemacias(TipoABO.A, FatorRh.POSITIVO, 10);
         reservada.setStatus(StatusHemocomponente.RESERVADO);
         List<Long> ids = List.of(10L);
 
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(300)));
-        when(hemocomponenteRepository.findAllById(ids)).thenReturn(List.of(reservada));
+        when(bolsaRepository.findAllById(ids)).thenReturn(List.of(reservada));
 
         ConflitoException erro = assertThrows(ConflitoException.class,
             () -> service.alocar(1L, ids));
@@ -193,11 +193,11 @@ class SelecaoServiceTest {
     // e o "hoje" e o do relogio da aplicacao, nao o do computador.
     @Test
     void alocar_bolsaQueVenceHoje_conflitoENaoReserva() {
-        Hemocomponente venceHoje = hemacias(TipoABO.A, FatorRh.POSITIVO, 0);
+        Bolsa venceHoje = hemacias(TipoABO.A, FatorRh.POSITIVO, 0);
         List<Long> ids = List.of(10L);
 
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(300)));
-        when(hemocomponenteRepository.findAllById(ids)).thenReturn(List.of(venceHoje));
+        when(bolsaRepository.findAllById(ids)).thenReturn(List.of(venceHoje));
 
         ConflitoException erro = assertThrows(ConflitoException.class,
             () -> service.alocar(1L, ids));

@@ -45,8 +45,9 @@ class ListaEstoqueTest {
     /*
      * Bolsa simplificada usada só nos testes, com os mesmos campos da
      * struct Bolsa em C. Assim o teste não depende da entidade da aplicação.
-     * (e importem a classe, ex.: import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;),  
-     * Se quiserem testar com a entidade real, troquem BolsaTeste por Bolsa   * ajustando os construtores e os getters (id() -> getId()).
+     * Se quiserem testar com a entidade real, troquem BolsaTeste por Bolsa
+     * (import com.hemotrack.backend.estoque.negocio.dominio.Bolsa;),
+     * ajustando os construtores e os getters (id() -> getId()).
      */
     static final class BolsaTeste {
         private final long id;

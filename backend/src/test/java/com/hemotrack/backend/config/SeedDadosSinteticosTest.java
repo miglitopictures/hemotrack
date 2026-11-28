@@ -16,7 +16,7 @@ import com.hemotrack.backend.acesso.dados.UsuarioRepository;
 import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
 import com.hemotrack.backend.acesso.negocio.dominio.StatusInstituicao;
 import com.hemotrack.backend.acesso.negocio.dominio.Usuario;
-import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
+import com.hemotrack.backend.estoque.dados.BolsaRepository;
 import com.hemotrack.backend.expedicao.negocio.aplicacao.MonitoramentoService;
 import com.hemotrack.backend.indicadores.apresentacao.IndicadoresResponse;
 import com.hemotrack.backend.indicadores.negocio.aplicacao.IndicadoresService;
@@ -41,7 +41,7 @@ class SeedDadosSinteticosTest {
     @Autowired private InstituicaoRepository instituicoes;
     @Autowired private UsuarioRepository usuarios;
     @Autowired private RequisicaoRepository requisicoes;
-    @Autowired private HemocomponenteRepository hemocomponentes;
+    @Autowired private BolsaRepository hemocomponentes;
     @Autowired private PasswordEncoder encoder;
     @Autowired private IndicadoresService indicadoresService;
     @Autowired private MonitoramentoService monitoramentoService;

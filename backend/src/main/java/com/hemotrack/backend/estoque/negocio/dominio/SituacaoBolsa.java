@@ -15,12 +15,12 @@ public enum SituacaoBolsa {
     VENCIDA,
     DESCARTADA;
 
-    public static SituacaoBolsa de(Hemocomponente bolsa, LocalDate hoje) {
+    public static SituacaoBolsa de(Bolsa bolsa, LocalDate hoje) {
         return switch (bolsa.getStatus()) {
             case RESERVADO -> RESERVADA;
             case TRANSFUNDIDO -> UTILIZADA;
             case DESCARTADO -> DESCARTADA;
-            case DISPONIVEL -> bolsa.estaVencido(hoje) ? VENCIDA : DISPONIVEL;
+            case DISPONIVEL -> bolsa.estaVencida(hoje) ? VENCIDA : DISPONIVEL;
         };
     }
 }

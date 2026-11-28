@@ -7,23 +7,23 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
-import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
-import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
+import com.hemotrack.backend.estoque.dados.BolsaRepository;
+import com.hemotrack.backend.estoque.negocio.dominio.Bolsa;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 
 /**
  * Interface publica do Estoque para os outros contextos.
  *
- * Requisicao, Expedicao e Indicadores nao acessam o HemocomponenteRepository: pedem ao Estoque
+ * Requisicao, Expedicao e Indicadores nao acessam o BolsaRepository: pedem ao Estoque
  * por aqui. Assim a regra de "bolsa livre" e as mudancas na bolsa (reservar, despachar, entregar)
  * ficam dentro do contexto dono da bolsa.
  */
 @Service
 public class BolsasDoEstoque {
 
-    private final HemocomponenteRepository bolsas;
+    private final BolsaRepository bolsas;
 
-    public BolsasDoEstoque(HemocomponenteRepository bolsas) {
+    public BolsasDoEstoque(BolsaRepository bolsas) {
         this.bolsas = bolsas;
     }
 
@@ -39,11 +39,11 @@ public class BolsasDoEstoque {
 
     // HU06: todas existem e estao livres (DISPONIVEL)? Tudo ou nada: uma que falhe barra o pedido.
     public List<BolsaDoEstoque> livres(List<Long> ids) {
-        List<Hemocomponente> encontradas = bolsas.findAllById(ids);
+        List<Bolsa> encontradas = bolsas.findAllById(ids);
         if (encontradas.size() != ids.size()) {
             throw NaoEncontradoException.hemocomponente();
         }
-        for (Hemocomponente h : encontradas) {
+        for (Bolsa h : encontradas) {
             if (h.getStatus() != StatusHemocomponente.DISPONIVEL) {
                 throw ConflitoException.bolsaNaoServe("Hemocomponente " + h.getId() + " não está disponível ou não é compatível");
             }
@@ -54,10 +54,9 @@ public class BolsasDoEstoque {
     // HU06: chamado depois que a Requisicao aceitou as bolsas (I5, I6, I7)
     @Transactional
     public void reservar(List<Long> ids, Long requisicaoId) {
-        List<Hemocomponente> selecionadas = bolsas.findAllById(ids);
-        for (Hemocomponente h : selecionadas) {
-            h.setStatus(StatusHemocomponente.RESERVADO);
-            h.setRequisicaoAlocadaId(requisicaoId);
+        List<Bolsa> selecionadas = bolsas.findAllById(ids);
+        for (Bolsa h : selecionadas) {
+            h.reservarPara(requisicaoId);
         }
         bolsas.saveAll(selecionadas);
     }
@@ -70,9 +69,9 @@ public class BolsasDoEstoque {
     // HU08: o lote saiu do hemocentro
     @Transactional
     public void despacharLote(Long requisicaoId) {
-        List<Hemocomponente> lote = bolsas.findByRequisicaoAlocadaId(requisicaoId);
-        for (Hemocomponente h : lote) {
-            h.setEmTransito(true);
+        List<Bolsa> lote = bolsas.findByRequisicaoAlocadaId(requisicaoId);
+        for (Bolsa h : lote) {
+            h.despachar();
         }
         bolsas.saveAll(lote);
     }
@@ -80,10 +79,9 @@ public class BolsasDoEstoque {
     // HU08: o lote chegou; as bolsas vao para o estoque do hospital e seguem RESERVADAS ate a transfusao
     @Transactional
     public void entregarLote(Long requisicaoId, Long hospitalId) {
-        List<Hemocomponente> lote = bolsas.findByRequisicaoAlocadaId(requisicaoId);
-        for (Hemocomponente h : lote) {
-            h.setEmTransito(false);
-            h.setInstituicaoAtualId(hospitalId);
+        List<Bolsa> lote = bolsas.findByRequisicaoAlocadaId(requisicaoId);
+        for (Bolsa h : lote) {
+            h.entregarEm(hospitalId);
         }
         bolsas.saveAll(lote);
     }

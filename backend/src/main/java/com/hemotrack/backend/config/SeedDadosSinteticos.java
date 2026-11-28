@@ -27,9 +27,8 @@ import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.compartilhado.Validade;
-import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
-import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
-import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
+import com.hemotrack.backend.estoque.dados.BolsaRepository;
+import com.hemotrack.backend.estoque.negocio.dominio.Bolsa;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.dominio.BolsaReservada;
 import com.hemotrack.backend.requisicao.negocio.dominio.PedidoDeHemocomponente;
@@ -69,7 +68,7 @@ public class SeedDadosSinteticos implements ApplicationRunner {
 
     private final InstituicaoRepository instituicoes;
     private final UsuarioRepository usuarios;
-    private final HemocomponenteRepository hemocomponentes;
+    private final BolsaRepository hemocomponentes;
     private final RequisicaoRepository requisicoes;
     private final PasswordEncoder encoder;
     private final Clock relogio;
@@ -78,7 +77,7 @@ public class SeedDadosSinteticos implements ApplicationRunner {
     private int proximoCodigoBolsa;
 
     public SeedDadosSinteticos(InstituicaoRepository instituicoes, UsuarioRepository usuarios,
-                               HemocomponenteRepository hemocomponentes, RequisicaoRepository requisicoes,
+                               BolsaRepository hemocomponentes, RequisicaoRepository requisicoes,
                                PasswordEncoder encoder, Clock relogio) {
         this.instituicoes = instituicoes;
         this.usuarios = usuarios;
@@ -178,9 +177,9 @@ public class SeedDadosSinteticos implements ApplicationRunner {
         return instituicao;
     }
 
-    private Hemocomponente bolsa(Long instituicaoId, TipoHemocomponente componente, String tipoSanguineo, int diasParaVencer) {
+    private Bolsa bolsa(Long instituicaoId, TipoHemocomponente componente, String tipoSanguineo, int diasParaVencer) {
         LocalDate hoje = LocalDate.now(relogio);
-        Hemocomponente h = new Hemocomponente();
+        Bolsa h = new Bolsa();
         h.setCodigoBolsa(String.format("DEMO-%05d", proximoCodigoBolsa++));
         h.setInstituicaoAtualId(instituicaoId);
         h.setTipo(componente);
@@ -214,23 +213,25 @@ public class SeedDadosSinteticos implements ApplicationRunner {
     // aceita + lote: uma bolsa compativel do hemocentro, alocada pela raiz (I5 a I7) e reservada no estoque
     private Requisicao requisicaoAlocada(Instituicao hospital, Instituicao hemocentro) {
         Requisicao r = requisicaoAceita(hospital, hemocentro);
-        Hemocomponente h = bolsa(hemocentro.getId(), r.getTipo(), r.pedido().tipoSanguineo().toString(), 20);
+        Bolsa h = bolsa(hemocentro.getId(), r.getTipo(), r.pedido().tipoSanguineo().toString(), 20);
 
         BolsaReservada reservada = new BolsaReservada(h.getId(), h.getInstituicaoAtualId(), h.getTipo(),
             new TipoSanguineo(h.getAbo(), h.getRh()), new Volume(h.getVolumeMl()), new Validade(h.getDataValidade()));
         r.alocar(List.of(reservada), LocalDate.now(relogio));
 
-        h.setStatus(StatusHemocomponente.RESERVADO);
-        h.setRequisicaoAlocadaId(r.getId());
+        h.reservarPara(r.getId());
         hemocomponentes.save(h);
         return requisicoes.save(r);
     }
 
     // depois do despacho/recebimento: o lote viaja (emTransito) ou chega ao hospital
     private void moverLote(Requisicao r, boolean emTransito, Long instituicaoAtualId) {
-        for (Hemocomponente h : hemocomponentes.findByRequisicaoAlocadaId(r.getId())) {
-            h.setEmTransito(emTransito);
-            h.setInstituicaoAtualId(instituicaoAtualId);
+        for (Bolsa h : hemocomponentes.findByRequisicaoAlocadaId(r.getId())) {
+            if (emTransito) {
+                h.despachar();
+            } else {
+                h.entregarEm(instituicaoAtualId);
+            }
             hemocomponentes.save(h);
         }
     }
