@@ -1,6 +1,8 @@
 package com.hemotrack.backend.requisicao.negocio.dominio;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 
 import org.hibernate.annotations.CreationTimestamp;
@@ -9,6 +11,7 @@ import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
+import com.hemotrack.backend.compartilhado.excecoes.RegraVioladaException;
 
 import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
@@ -129,6 +132,36 @@ public class Requisicao {
             throw ConflitoException.transicaoInvalida("Requisição não pode ser cancelada (está " + status + ")");
         }
         this.status = StatusRequisicao.CANCELADA;
+    }
+
+    // I5: so ACEITA, com bolsas do hemocentro que aceitou.
+    // I6: toda bolsa do tipo pedido, compativel em ABO/Rh e nao vencida hoje.
+    // I7: a soma dos volumes cobre o pedido.
+    // Tudo ou nada: confere todas as bolsas antes de mudar o status.
+    // "Bolsa livre" e regra do Estoque, que grava a reserva depois.
+    public void alocar(List<BolsaReservada> bolsas, LocalDate hoje) {
+        exigirStatus(StatusRequisicao.ACEITA, "Requisição não está aceita");
+
+        PedidoDeHemocomponente pedido = pedido();
+        double volumeSelecionado = 0;
+
+        for (BolsaReservada bolsa : bolsas) {
+            if (!bolsa.hemocentroId().equals(hemocentroId)) {
+                throw ConflitoException.bolsaNaoServe(
+                    "Hemocomponente " + bolsa.bolsaId() + " não pertence ao hemocentro da requisição");
+            }
+            if (!bolsa.atende(pedido, hoje)) {
+                throw ConflitoException.bolsaNaoServe(
+                    "Hemocomponente " + bolsa.bolsaId() + " não está disponível ou não é compatível");
+            }
+            volumeSelecionado += bolsa.volume().mililitros();
+        }
+
+        if (volumeSelecionado < pedido.volume().mililitros()) {
+            throw RegraVioladaException.volumeInsuficiente(volumeSelecionado, pedido.volume().mililitros());
+        }
+
+        this.status = StatusRequisicao.ALOCADA;
     }
 
     private void exigirStatus(StatusRequisicao esperado, String mensagem) {
