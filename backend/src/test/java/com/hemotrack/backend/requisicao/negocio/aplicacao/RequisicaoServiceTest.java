@@ -318,25 +318,10 @@ class RequisicaoServiceTest {
     }
 
     // SALVAR //
-    // regra nova (TDD - ciclo A): requisicao com volume zero ou negativo nao faz sentido
-    // clinicamente e deve ser rejeitada com 400, sem chegar ao banco.
+    // a regra do volume (I1) saiu daqui: a requisicao nasce pelo construtor de dominio e o objeto de
+    // valor Volume recusa zero ou negativo (VolumeTest; 400 de ponta a ponta em hu03_volumeZero_retorna400).
 
-    @ParameterizedTest
-    @ValueSource(doubles = {0.0, -450.0})
-    void salvar_volumeNaoPositivo_lanca400ENaoSalva(double volume) {
-        // preparar
-        Requisicao requisicao = requisicaoAberta();
-        requisicao.setvolumeMl(volume);
-
-        // executar
-        Throwable erro = catchThrowable(() -> service.salvar(requisicao));
-
-        // verificar
-        assertThat(erro).isInstanceOf(RegraVioladaException.class).hasMessage("Volume da requisição deve ser maior que zero");
-        verify(repository, never()).save(any());
-    }
-
-    // caminho feliz: garante que a validacao nova nao vai barrar requisicoes validas.
+    // caminho feliz: salva e conta a requisicao criada.
     @Test
     void salvar_volumePositivo_salva() {
         // preparar

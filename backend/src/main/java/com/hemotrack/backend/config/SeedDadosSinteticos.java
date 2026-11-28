@@ -26,13 +26,17 @@ import com.hemotrack.backend.acesso.negocio.dominio.Usuario;
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
+import com.hemotrack.backend.compartilhado.Validade;
 import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
 import com.hemotrack.backend.estoque.negocio.dominio.Hemocomponente;
 import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.dominio.BolsaReservada;
+import com.hemotrack.backend.requisicao.negocio.dominio.PedidoDeHemocomponente;
 import com.hemotrack.backend.requisicao.negocio.dominio.Prioridade;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
-import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
+import com.hemotrack.backend.requisicao.negocio.dominio.TipoSanguineo;
+import com.hemotrack.backend.requisicao.negocio.dominio.Volume;
 
 /**
  * HU09: dados sinteticos de demonstracao (instituicoes, bolsas e requisicoes em todas as etapas).
@@ -122,39 +126,39 @@ public class SeedDadosSinteticos implements ApplicationRunner {
         Instant agora = Instant.now(relogio);
         int sequencia = 0;
 
+        // cada requisicao passa pelos metodos da raiz (aceitar, alocar, despachar...), como na aplicacao
         for (int i = 0; i < 5; i++) {
-            requisicao(hospitais.get(sequencia++ % 3), null, StatusRequisicao.ABERTA);
+            requisicaoAberta(hospitais.get(sequencia++ % 3));
         }
         for (int i = 0; i < 2; i++) {
-            requisicao(hospitais.get(sequencia++ % 3), hemocentros.get(i % 2), StatusRequisicao.ACEITA);
+            requisicaoAceita(hospitais.get(sequencia++ % 3), hemocentros.get(i % 2));
         }
         for (int i = 0; i < 2; i++) {
-            Requisicao r = requisicao(hospitais.get(sequencia++ % 3), hemocentros.get(i % 2), StatusRequisicao.ALOCADA);
-            loteReservado(r, r.getHemocentroId(), false);
+            requisicaoAlocada(hospitais.get(sequencia++ % 3), hemocentros.get(i % 2));
         }
 
         // em transporte saindo de Recife: um quase saindo, outro ja na estrada (monitoramento da HU08)
         int[] minutosNaEstrada = { 2, 7 };
         for (int i = 0; i < 2; i++) {
-            Requisicao r = requisicao(hospitais.get(i + 1), capibaribe, StatusRequisicao.EM_TRANSITO);
-            r.setDataEnvio(agora.minus(Duration.ofMinutes(minutosNaEstrada[i])));
+            Requisicao r = requisicaoAlocada(hospitais.get(i + 1), capibaribe);
+            r.despachar(agora.minus(Duration.ofMinutes(minutosNaEstrada[i])));
             requisicoes.save(r);
-            loteReservado(r, r.getHemocentroId(), true);
+            moverLote(r, true, r.getHemocentroId());
         }
 
         for (int i = 0; i < 7; i++) {
-            Requisicao r = requisicao(hospitais.get(sequencia++ % 3), hemocentros.get(i % 2), StatusRequisicao.ATENDIDA);
-            r.setDataEnvio(agora.minus(Duration.ofDays(i + 1)).minus(Duration.ofHours(3)));
-            r.setDataEntrega(agora.minus(Duration.ofDays(i + 1)));
+            Requisicao r = requisicaoAlocada(hospitais.get(sequencia++ % 3), hemocentros.get(i % 2));
+            r.despachar(agora.minus(Duration.ofDays(i + 1)).minus(Duration.ofHours(3)));
+            r.confirmarRecebimento(agora.minus(Duration.ofDays(i + 1)));
             requisicoes.save(r);
             // entregue: as bolsas ja estao no estoque do hospital
-            loteReservado(r, r.getHospitalId(), false);
+            moverLote(r, false, r.getHospitalId());
         }
 
         String[] motivos = { "Sem estoque compativel para o volume solicitado.", "Tipo sanguineo indisponivel no momento." };
         for (int i = 0; i < 2; i++) {
-            Requisicao r = requisicao(hospitais.get(sequencia++ % 3), hemocentros.get(i % 2), StatusRequisicao.RECUSADA);
-            r.setMotivoRecusa(motivos[i]);
+            Requisicao r = requisicaoAberta(hospitais.get(sequencia++ % 3));
+            r.recusar(motivos[i]);
             requisicoes.save(r);
         }
 
@@ -188,33 +192,47 @@ public class SeedDadosSinteticos implements ApplicationRunner {
         return hemocomponentes.save(h);
     }
 
-    private Requisicao requisicao(Instituicao hospital, Instituicao hemocentro, StatusRequisicao status) {
+    // requisicao ABERTA pelo construtor de dominio (o mesmo caminho do POST /requisicoes)
+    private Requisicao requisicaoAberta(Instituicao hospital) {
         TipoHemocomponente componente = sortearComponente();
         String tipoSanguineo = sortearTipo();
         Prioridade[] prioridades = Prioridade.values();
 
-        Requisicao r = new Requisicao();
-        r.setHospitalId(hospital.getId());
-        r.setTipo(componente);
-        r.setAbo(abo(tipoSanguineo));
-        r.setRh(rh(tipoSanguineo));
-        r.setvolumeMl(volume(componente));
-        r.setPrioridade(prioridades[aleatorio.nextInt(prioridades.length)]);
-        r.setStatus(status);
-        if (hemocentro != null) {
-            r.setHemocentroId(hemocentro.getId());
-        }
+        PedidoDeHemocomponente pedido = new PedidoDeHemocomponente(componente,
+            new TipoSanguineo(abo(tipoSanguineo), rh(tipoSanguineo)), new Volume(volume(componente)));
+        Requisicao r = new Requisicao(hospital.getId(), pedido,
+            prioridades[aleatorio.nextInt(prioridades.length)], null);
         return requisicoes.save(r);
     }
 
-    // uma bolsa do mesmo componente e tipo da requisicao, reservada para ela (o "lote")
-    private void loteReservado(Requisicao r, Long instituicaoAtualId, boolean emTransito) {
-        String tipoSanguineo = r.getAbo().name() + (r.getRh() == FatorRh.POSITIVO ? "+" : "-");
-        Hemocomponente h = bolsa(instituicaoAtualId, r.getTipo(), tipoSanguineo, 20);
+    private Requisicao requisicaoAceita(Instituicao hospital, Instituicao hemocentro) {
+        Requisicao r = requisicaoAberta(hospital);
+        r.aceitar(hemocentro.getId());
+        return requisicoes.save(r);
+    }
+
+    // aceita + lote: uma bolsa compativel do hemocentro, alocada pela raiz (I5 a I7) e reservada no estoque
+    private Requisicao requisicaoAlocada(Instituicao hospital, Instituicao hemocentro) {
+        Requisicao r = requisicaoAceita(hospital, hemocentro);
+        Hemocomponente h = bolsa(hemocentro.getId(), r.getTipo(), r.pedido().tipoSanguineo().toString(), 20);
+
+        BolsaReservada reservada = new BolsaReservada(h.getId(), h.getInstituicaoAtualId(), h.getTipo(),
+            new TipoSanguineo(h.getAbo(), h.getRh()), new Volume(h.getVolumeMl()), new Validade(h.getDataValidade()));
+        r.alocar(List.of(reservada), LocalDate.now(relogio));
+
         h.setStatus(StatusHemocomponente.RESERVADO);
         h.setRequisicaoAlocadaId(r.getId());
-        h.setEmTransito(emTransito);
         hemocomponentes.save(h);
+        return requisicoes.save(r);
+    }
+
+    // depois do despacho/recebimento: o lote viaja (emTransito) ou chega ao hospital
+    private void moverLote(Requisicao r, boolean emTransito, Long instituicaoAtualId) {
+        for (Hemocomponente h : hemocomponentes.findByRequisicaoAlocadaId(r.getId())) {
+            h.setEmTransito(emTransito);
+            h.setInstituicaoAtualId(instituicaoAtualId);
+            hemocomponentes.save(h);
+        }
     }
 
     private TipoHemocomponente sortearComponente() {

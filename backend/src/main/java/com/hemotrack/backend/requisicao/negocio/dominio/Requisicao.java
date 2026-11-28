@@ -66,21 +66,11 @@ public class Requisicao {
     private Instant dataEntrega; // HU08: quando o hospital confirmou o recebimento (ATENDIDA)
 
 
-    // Construtores
-    public Requisicao() {  }
-
-    public Requisicao(Long id, Instant dataCriacao, Long hospitalId, TipoHemocomponente tipo, TipoABO abo, FatorRh rh, double volumeMl, Prioridade prioridade) {
-        this.id = id;
-        this.dataCriacao = dataCriacao;
-        this.hospitalId = hospitalId;
-        this.tipo = tipo;
-        this.abo = abo;
-        this.rh = rh;
-        this.volumeMl = volumeMl;
-        this.prioridade = prioridade;
+    // so o JPA usa (carregar do banco); a aplicacao cria pelo construtor de dominio abaixo
+    protected Requisicao() {
     }
 
-        // construtor de dominio: a requisicao nasce ABERTA a partir do pedido do hospital.
+    // construtor de dominio: a requisicao nasce ABERTA a partir do pedido do hospital.
     // I1 (volume maior que zero) ja e garantida pelo objeto de valor Volume dentro do pedido.
     public Requisicao(Long hospitalId, PedidoDeHemocomponente pedido, Prioridade prioridade, String observacoes) {
         this.hospitalId = Objects.requireNonNull(hospitalId, "Hospital é obrigatório");
@@ -186,117 +176,20 @@ public class Requisicao {
         }
     }
 
-    // Getters e Setters
-    
-    // id
-    public Long getId(){
-        return this.id;
-    }
-    public void setId(Long id){
-        this.id = id;
-    }
+    // ---------- leitura (sem setters: o estado so muda pelos metodos da raiz) ----------
 
-    // dataCriacao
-    public Instant getDataCriacao(){
-        return this.dataCriacao;
-    }
-    public void setDataCriacao(Instant dataCriacao){
-        this.dataCriacao = dataCriacao;
-    }
-
-    // hospitalId
-    public Long getHospitalId(){
-        return this.hospitalId;
-    }
-    public void setHospitalId(Long hospitalId){
-        this.hospitalId = hospitalId;
-    }
-
-    // tipo
-    public TipoHemocomponente getTipo(){
-        return this.tipo;
-    }
-    public void setTipo(TipoHemocomponente tipo){
-        this.tipo = tipo;
-    }
-
-    // abo
-    public TipoABO getAbo(){
-        return this.abo;
-    }
-    public void setAbo(TipoABO abo){
-        this.abo = abo;
-    }
-
-    // rh
-    public FatorRh getRh(){
-        return this.rh;
-    }
-    public void setRh(FatorRh rh){
-        this.rh = rh;
-    }
-
-    // volumeMl
-    public double getVolumeMl(){
-        return this.volumeMl;
-    }
-    public void setvolumeMl(double volumeMl){
-        this.volumeMl = volumeMl;
-    }
-
-    // prioridade
-    public Prioridade getPrioridade(){
-        return this.prioridade;
-    }
-    public void setPrioridade(Prioridade prioridade){
-        this.prioridade = prioridade;
-    }
-
-    // status
-    public StatusRequisicao getStatus(){
-        return this.status;
-    }
-    public void setStatus(StatusRequisicao status){
-        this.status = status;
-    }
-
-    // observacoes
-    public String getObservacoes(){
-        return this.observacoes;
-    }
-    public void setObservacoes(String observacoes){
-        this.observacoes = observacoes;
-    }
-
-    // motivoRecusa
-    public String getMotivoRecusa(){
-        return this.motivoRecusa;
-    }
-    public void setMotivoRecusa(String motivoRecusa){
-        this.motivoRecusa = motivoRecusa;
-    }
-
-    // hemocentroId
-    public Long getHemocentroId(){
-        return this.hemocentroId;
-    }
-    public void setHemocentroId(Long hemocentroId){
-        this.hemocentroId = hemocentroId;
-    }
-
-    // dataEnvio
-    public Instant getDataEnvio(){
-        return this.dataEnvio;
-    }
-    public void setDataEnvio(Instant dataEnvio){
-        this.dataEnvio = dataEnvio;
-    }
-
-    // dataEntrega
-    public Instant getDataEntrega(){
-        return this.dataEntrega;
-    }
-    public void setDataEntrega(Instant dataEntrega){
-        this.dataEntrega = dataEntrega;
-    }
+    public Long getId() { return id; }
+    public Instant getDataCriacao() { return dataCriacao; }
+    public Long getHospitalId() { return hospitalId; }
+    public TipoHemocomponente getTipo() { return tipo; }
+    public TipoABO getAbo() { return abo; }
+    public FatorRh getRh() { return rh; }
+    public double getVolumeMl() { return volumeMl; }
+    public Prioridade getPrioridade() { return prioridade; }
+    public StatusRequisicao getStatus() { return status; }
+    public String getObservacoes() { return observacoes; }
+    public String getMotivoRecusa() { return motivoRecusa; }
+    public Long getHemocentroId() { return hemocentroId; }
+    public Instant getDataEnvio() { return dataEnvio; }
+    public Instant getDataEntrega() { return dataEntrega; }
 }

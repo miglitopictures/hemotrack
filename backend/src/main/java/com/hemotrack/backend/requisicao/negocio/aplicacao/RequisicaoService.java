@@ -5,7 +5,6 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
-import com.hemotrack.backend.compartilhado.excecoes.RegraVioladaException;
 import com.hemotrack.backend.config.TelemetriaService;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.dominio.Prioridade;
@@ -22,11 +21,8 @@ public class RequisicaoService {
         this.telemetria = telemetria;
     }
 
+    // a requisicao ja chega valida: nasce pelo construtor de dominio (o Volume garante a I1)
     public Requisicao salvar(Requisicao requisicao) {
-        // volume zero ou negativo nao tem sentido clinico: rejeita antes de chegar ao banco.
-        if (requisicao.getVolumeMl() <= 0) {
-            throw RegraVioladaException.volumeInvalido();
-        }
         return telemetria.observar("criacao", () -> {
             Requisicao salva = repository.save(requisicao);
             telemetria.requisicaoCriada();
