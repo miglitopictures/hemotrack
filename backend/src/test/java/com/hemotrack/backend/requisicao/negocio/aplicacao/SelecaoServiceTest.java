@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
@@ -47,6 +48,8 @@ class SelecaoServiceTest {
 
     private SelecaoService service;
 
+    private long proximoId = 1;
+
     @BeforeEach
     void criarService() {
         service = new SelecaoService(requisicaoRepository, hemocomponenteRepository, RELOGIO);
@@ -75,6 +78,7 @@ class SelecaoServiceTest {
         h.setInstituicaoAtualId(HEMOCENTRO);
         h.setVolumeMl(volumeMl);
         h.setDataValidade(HOJE.plusDays(diasParaVencer));
+        ReflectionTestUtils.setField(h, "id", proximoId++); // no banco o id e gerado; aqui damos um
         return h;
     }
 
