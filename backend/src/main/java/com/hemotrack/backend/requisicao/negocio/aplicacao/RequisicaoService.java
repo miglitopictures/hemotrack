@@ -4,10 +4,9 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-// note(mig): talvez devemos criar exceptions em vez de mandar uma resposta http direto do service, por enquanto deixei assim.
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
-
+import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
+import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
+import com.hemotrack.backend.compartilhado.excecoes.RegraVioladaException;
 import com.hemotrack.backend.config.TelemetriaService;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
@@ -27,7 +26,7 @@ public class RequisicaoService {
     public Requisicao salvar(Requisicao requisicao) {
         // volume zero ou negativo nao tem sentido clinico: rejeita antes de chegar ao banco.
         if (requisicao.getVolumeMl() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Volume da requisição deve ser maior que zero");
+            throw RegraVioladaException.volumeInvalido();
         }
         return telemetria.observar("criacao", () -> {
             Requisicao salva = repository.save(requisicao);
@@ -38,7 +37,7 @@ public class RequisicaoService {
 
     public Requisicao buscarPorId(Long id) {
         return telemetria.consultar(() -> repository.findById(id)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Requisição não encontrada")));
+            .orElseThrow(NaoEncontradoException::requisicao));
     }
 
     public Requisicao atualizar(Requisicao novaRequisicao, Long id) {
@@ -46,7 +45,7 @@ public class RequisicaoService {
 
         // so requisicao ABERTA pode ser alterada; depois de aceita/recusada/atendida, ela esta fechada.
         if (requisicao.getStatus() != StatusRequisicao.ABERTA) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Requisição não está aberta");
+            throw ConflitoException.transicaoInvalida("Requisição não está aberta");
         }
 
         // note(mig): no momento só atualizamos a prioridade. temos que pensar melhor sobre isso no desenho da API.
@@ -57,7 +56,7 @@ public class RequisicaoService {
     public Requisicao aceitar(Long id, Long hemocentroId) {
     Requisicao requisicao = buscarPorId(id);
     if (requisicao.getStatus() != StatusRequisicao.ABERTA) {
-        throw new ResponseStatusException(HttpStatus.CONFLICT, "Requisição não está aberta");
+        throw ConflitoException.transicaoInvalida("Requisição não está aberta");
     }
     requisicao.setStatus(StatusRequisicao.ACEITA);
     requisicao.setHemocentroId(hemocentroId);
@@ -69,12 +68,12 @@ public class RequisicaoService {
         
         // podemos recusar uma requisicao apenas se ela estiver aberta.
         if (requisicao.getStatus() != StatusRequisicao.ABERTA) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Requisição não está aberta");
+            throw ConflitoException.transicaoInvalida("Requisição não está aberta");
         }
         
         // motivo da recusa é obrigatorio.
         if (motivoRecusa == null || motivoRecusa.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Motivo da recusa é obrigatório");
+            throw RegraVioladaException.motivoRecusaObrigatorio();
         }
 
         requisicao.setMotivoRecusa(motivoRecusa);
