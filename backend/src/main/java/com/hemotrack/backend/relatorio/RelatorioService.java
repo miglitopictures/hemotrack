@@ -12,9 +12,9 @@ import java.util.concurrent.Future;
 
 import org.springframework.stereotype.Service;
 
-import com.hemotrack.backend.model.requisicao.Prioridade;
-import com.hemotrack.backend.model.shared.FatorRh;
-import com.hemotrack.backend.model.shared.TipoABO;
+import com.hemotrack.backend.compartilhado.FatorRh;
+import com.hemotrack.backend.compartilhado.TipoABO;
+import com.hemotrack.backend.requisicao.negocio.dominio.Prioridade;
 
 /**
  * Cruza cada requisição com todo o estoque: para cada requisição percorre o estoque e conta

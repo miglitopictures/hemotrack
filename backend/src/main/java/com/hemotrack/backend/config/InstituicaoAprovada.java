@@ -10,11 +10,11 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.stereotype.Component;
 
-import com.hemotrack.backend.model.instituicao.Instituicao;
-import com.hemotrack.backend.model.instituicao.StatusInstituicao;
-import com.hemotrack.backend.model.usuario.Papel;
-import com.hemotrack.backend.model.usuario.UsuarioAutenticado;
-import com.hemotrack.backend.repositories.InstituicaoRepository;
+import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
+import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.Papel;
+import com.hemotrack.backend.acesso.negocio.dominio.StatusInstituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.UsuarioAutenticado;
 
 @Component 
 public class InstituicaoAprovada implements  AuthorizationManager<RequestAuthorizationContext>{

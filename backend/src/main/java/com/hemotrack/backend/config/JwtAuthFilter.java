@@ -10,10 +10,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import com.hemotrack.backend.model.usuario.Usuario;
-import com.hemotrack.backend.model.usuario.UsuarioAutenticado;
-import com.hemotrack.backend.repositories.UsuarioRepository;
-import com.hemotrack.backend.service.JwtService;
+import com.hemotrack.backend.acesso.dados.UsuarioRepository;
+import com.hemotrack.backend.acesso.negocio.aplicacao.JwtService;
+import com.hemotrack.backend.acesso.negocio.dominio.Usuario;
+import com.hemotrack.backend.acesso.negocio.dominio.UsuarioAutenticado;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;

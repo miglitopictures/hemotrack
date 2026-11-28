@@ -20,12 +20,12 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.authorization.AuthorizationResult;
 import org.springframework.security.core.Authentication;
 
-import com.hemotrack.backend.model.instituicao.Instituicao;
-import com.hemotrack.backend.model.instituicao.StatusInstituicao;
-import com.hemotrack.backend.model.instituicao.TipoInstituicao;
-import com.hemotrack.backend.model.usuario.Papel;
-import com.hemotrack.backend.model.usuario.UsuarioAutenticado;
-import com.hemotrack.backend.repositories.InstituicaoRepository;
+import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
+import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.Papel;
+import com.hemotrack.backend.acesso.negocio.dominio.StatusInstituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.TipoInstituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.UsuarioAutenticado;
 
 // InstituicaoAprovada e a regra de autorizacao das rotas /requisicoes/** (ver SecurityConfig):
 // so entra quem pertence a uma instituicao APROVADA. O ADMIN_SISTEMA tambem fica de fora,

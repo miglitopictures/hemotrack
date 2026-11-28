@@ -8,11 +8,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 
-import com.hemotrack.backend.model.instituicao.Instituicao;
-import com.hemotrack.backend.model.instituicao.StatusInstituicao;
-import com.hemotrack.backend.model.instituicao.TipoInstituicao;
-import com.hemotrack.backend.repositories.InstituicaoRepository;
-import com.hemotrack.backend.service.InstituicaoService;
+import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
+import com.hemotrack.backend.acesso.negocio.aplicacao.InstituicaoService;
+import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.StatusInstituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.TipoInstituicao;
 
 // TESTE DE INTEGRACAO: service + repositorio + banco de verdade (H2 em memoria).
 //
