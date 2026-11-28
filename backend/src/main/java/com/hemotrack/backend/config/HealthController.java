@@ -1,4 +1,4 @@
-package com.hemotrack.backend.cotrollers;
+package com.hemotrack.backend.config;
 
 import java.util.Map;
 

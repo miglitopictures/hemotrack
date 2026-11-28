@@ -4,8 +4,8 @@ import java.time.Instant;
 
 import org.hibernate.annotations.CreationTimestamp;
 
-import com.hemotrack.backend.model.shared.FatorRh;
-import com.hemotrack.backend.model.shared.TipoABO;
+import com.hemotrack.backend.compartilhado.FatorRh;
+import com.hemotrack.backend.compartilhado.TipoABO;
 
 import jakarta.annotation.Nullable;
 import jakarta.persistence.*;

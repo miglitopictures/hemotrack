@@ -6,8 +6,8 @@ import java.util.Random;
 
 import org.springframework.stereotype.Component;
 
+import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.model.sangue.FaixaTemperatura;
-import com.hemotrack.backend.model.sangue.TipoHemocomponente;
 
 /**
  * HU08: temperatura simulada.

@@ -1,4 +1,4 @@
-package com.hemotrack.backend.service;
+package com.hemotrack.backend.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,8 +7,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
+
+import com.hemotrack.backend.config.TelemetriaService;
 import com.hemotrack.backend.model.requisicao.Requisicao;
 import com.hemotrack.backend.repositories.RequisicaoRepository;
+import com.hemotrack.backend.service.RequisicaoService;
+
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.ObservationRegistry;
 

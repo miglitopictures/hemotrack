@@ -1,4 +1,4 @@
-package com.hemotrack.backend.exception;
+package com.hemotrack.backend.compartilhado.excecoes;
 
 public class NaoEncontradoException extends RuntimeException{
     private final String codigo;    

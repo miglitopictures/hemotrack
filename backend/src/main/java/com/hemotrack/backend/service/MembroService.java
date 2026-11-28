@@ -8,8 +8,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.hemotrack.backend.exception.ConflitoException;
-import com.hemotrack.backend.exception.NaoEncontradoException;
+import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
+import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
 import com.hemotrack.backend.model.instituicao.Instituicao;
 import com.hemotrack.backend.model.instituicao.StatusInstituicao;
 import com.hemotrack.backend.model.usuario.Papel;

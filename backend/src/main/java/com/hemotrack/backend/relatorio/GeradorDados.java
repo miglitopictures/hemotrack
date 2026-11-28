@@ -4,10 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+import com.hemotrack.backend.compartilhado.FatorRh;
+import com.hemotrack.backend.compartilhado.TipoABO;
+import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.model.requisicao.Prioridade;
-import com.hemotrack.backend.model.sangue.TipoHemocomponente;
-import com.hemotrack.backend.model.shared.FatorRh;
-import com.hemotrack.backend.model.shared.TipoABO;
 
 /** Gera dados sintéticos reproduzíveis (mesma semente = mesmos dados). */
 public final class GeradorDados {

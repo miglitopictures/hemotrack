@@ -3,7 +3,7 @@ package com.hemotrack.backend.model.indicadores.dto;
 import java.time.Instant;
 import java.util.List;
 
-import com.hemotrack.backend.model.sangue.TipoHemocomponente;
+import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 
 /**
  * HU09: indicadores da operacao, calculados na hora da consulta.

@@ -1,4 +1,4 @@
-package com.hemotrack.backend.cotrollers;
+package com.hemotrack.backend.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -6,6 +6,8 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
+
+import com.hemotrack.backend.config.HealthController;
 
 // Teste de unidade, sem Spring nem mocks: o /health informa qual commit esta no ar,
 // para o teste de fumaca da esteira saber que a versao nova ja subiu.

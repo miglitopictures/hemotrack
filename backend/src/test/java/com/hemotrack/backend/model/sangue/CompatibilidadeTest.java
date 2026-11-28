@@ -7,8 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-import com.hemotrack.backend.model.shared.FatorRh;
-import com.hemotrack.backend.model.shared.TipoABO;
+import com.hemotrack.backend.compartilhado.FatorRh;
+import com.hemotrack.backend.compartilhado.TipoABO;
+import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 
 class CompatibilidadeTest {
     

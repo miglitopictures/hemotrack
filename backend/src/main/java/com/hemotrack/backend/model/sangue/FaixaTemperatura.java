@@ -1,5 +1,7 @@
 package com.hemotrack.backend.model.sangue;
 
+import com.hemotrack.backend.compartilhado.TipoHemocomponente;
+
 /**
  * HU08: faixa de temperatura aceita no transporte de cada hemocomponente.
  * Referencia: ANVISA (RDC 34/2014), via POP de transporte de hemocomponentes da Ebserh.

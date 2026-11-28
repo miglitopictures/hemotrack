@@ -5,8 +5,9 @@ import java.time.LocalDate;
 
 import org.hibernate.annotations.CreationTimestamp;
 
-import com.hemotrack.backend.model.shared.FatorRh;
-import com.hemotrack.backend.model.shared.TipoABO;
+import com.hemotrack.backend.compartilhado.FatorRh;
+import com.hemotrack.backend.compartilhado.TipoABO;
+import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;

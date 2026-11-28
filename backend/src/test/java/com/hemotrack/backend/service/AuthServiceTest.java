@@ -18,7 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import com.hemotrack.backend.exception.CredenciaisInvalidasException;
+import com.hemotrack.backend.compartilhado.excecoes.CredenciaisInvalidasException;
 import com.hemotrack.backend.model.instituicao.Instituicao;
 import com.hemotrack.backend.model.instituicao.StatusInstituicao;
 import com.hemotrack.backend.model.instituicao.TipoInstituicao;

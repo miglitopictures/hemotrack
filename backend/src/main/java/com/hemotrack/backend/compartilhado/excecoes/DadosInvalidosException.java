@@ -1,4 +1,4 @@
-package com.hemotrack.backend.exception;
+package com.hemotrack.backend.compartilhado.excecoes;
 
 /**
  * Regra de negocio violada em um campo especifico da requisicao (ex.: CNPJ sem 14 digitos).

@@ -2,9 +2,9 @@ package com.hemotrack.backend.model.sangue.dto;
 
 import java.time.LocalDate;
 
-import com.hemotrack.backend.model.sangue.TipoHemocomponente;
-import com.hemotrack.backend.model.shared.FatorRh;
-import com.hemotrack.backend.model.shared.TipoABO;
+import com.hemotrack.backend.compartilhado.FatorRh;
+import com.hemotrack.backend.compartilhado.TipoABO;
+import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

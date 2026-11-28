@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.hemotrack.backend.config.TelemetriaService;
 import com.hemotrack.backend.model.requisicao.Requisicao;
 import com.hemotrack.backend.model.requisicao.StatusRequisicao;
 import com.hemotrack.backend.repositories.RequisicaoRepository;

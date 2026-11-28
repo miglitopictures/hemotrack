@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.hemotrack.backend.compartilhado.TipoHemocomponente;
+
 /**
  * HU08: faixa de temperatura de transporte de cada hemocomponente
  * (hemacias 1 a 10 C, plaquetas 20 a 24 C, plasma e crio a -18 C ou menos).

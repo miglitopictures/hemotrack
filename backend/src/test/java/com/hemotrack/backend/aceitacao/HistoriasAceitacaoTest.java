@@ -18,10 +18,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import com.hemotrack.backend.compartilhado.FatorRh;
+import com.hemotrack.backend.compartilhado.TipoABO;
+import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.model.sangue.Hemocomponente;
-import com.hemotrack.backend.model.sangue.TipoHemocomponente;
-import com.hemotrack.backend.model.shared.FatorRh;
-import com.hemotrack.backend.model.shared.TipoABO;
 import com.hemotrack.backend.repositories.HemocomponenteRepository;
 
 // TESTES DE ACEITACAO: um cenario por historia, do ponto de vista de quem usa a API.

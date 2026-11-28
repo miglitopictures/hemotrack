@@ -3,7 +3,7 @@ package com.hemotrack.backend.service;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import com.hemotrack.backend.exception.CredenciaisInvalidasException;
+import com.hemotrack.backend.compartilhado.excecoes.CredenciaisInvalidasException;
 import com.hemotrack.backend.model.instituicao.Instituicao;
 import com.hemotrack.backend.model.instituicao.dto.InstituicaoResponse;
 import com.hemotrack.backend.model.usuario.Usuario;

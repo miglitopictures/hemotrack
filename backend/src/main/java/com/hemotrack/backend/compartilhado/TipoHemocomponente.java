@@ -1,4 +1,4 @@
-package com.hemotrack.backend.model.sangue;
+package com.hemotrack.backend.compartilhado;
 
 public enum TipoHemocomponente {
     HEMACIAS,        // Concentrado de Hemacias

@@ -17,13 +17,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.hemotrack.backend.compartilhado.FatorRh;
+import com.hemotrack.backend.compartilhado.TipoABO;
+import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.model.requisicao.Requisicao;
 import com.hemotrack.backend.model.requisicao.StatusRequisicao;
 import com.hemotrack.backend.model.sangue.Hemocomponente;
 import com.hemotrack.backend.model.sangue.StatusHemocomponente;
-import com.hemotrack.backend.model.sangue.TipoHemocomponente;
-import com.hemotrack.backend.model.shared.FatorRh;
-import com.hemotrack.backend.model.shared.TipoABO;
 import com.hemotrack.backend.repositories.HemocomponenteRepository;
 import com.hemotrack.backend.repositories.RequisicaoRepository;
 

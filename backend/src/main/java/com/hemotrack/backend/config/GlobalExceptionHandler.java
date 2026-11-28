@@ -1,4 +1,4 @@
-package com.hemotrack.backend.exception;
+package com.hemotrack.backend.config;
 
 import java.net.URI;
 import java.util.ArrayList;
@@ -13,6 +13,11 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
+import com.hemotrack.backend.compartilhado.excecoes.CredenciaisInvalidasException;
+import com.hemotrack.backend.compartilhado.excecoes.DadosInvalidosException;
+import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
 
 @Order (Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice

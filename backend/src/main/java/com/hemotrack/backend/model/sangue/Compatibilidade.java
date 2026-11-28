@@ -1,7 +1,8 @@
 package com.hemotrack.backend.model.sangue;
 
-import com.hemotrack.backend.model.shared.FatorRh;
-import com.hemotrack.backend.model.shared.TipoABO;
+import com.hemotrack.backend.compartilhado.FatorRh;
+import com.hemotrack.backend.compartilhado.TipoABO;
+import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 
 /**
  * Regras didaticas de compatibilidade ABO/Rh (HU06)

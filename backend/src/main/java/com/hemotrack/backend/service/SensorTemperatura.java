@@ -2,7 +2,7 @@ package com.hemotrack.backend.service;
 
 import java.time.Instant;
 
-import com.hemotrack.backend.model.sangue.TipoHemocomponente;
+import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 
 /**
  * HU08: fonte da temperatura do lote durante o transporte.

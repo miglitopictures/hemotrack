@@ -7,8 +7,8 @@ import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
 
+import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.model.sangue.FaixaTemperatura;
-import com.hemotrack.backend.model.sangue.TipoHemocomponente;
 
 /**
  * HU08: a temperatura e simulada. A leitura precisa ser estavel (mesmo minuto, mesma leitura,

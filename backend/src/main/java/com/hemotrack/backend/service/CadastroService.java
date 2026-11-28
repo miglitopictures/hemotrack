@@ -4,8 +4,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.hemotrack.backend.exception.ConflitoException;
-import com.hemotrack.backend.exception.DadosInvalidosException;
+import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
+import com.hemotrack.backend.compartilhado.excecoes.DadosInvalidosException;
 import com.hemotrack.backend.model.instituicao.Instituicao;
 import com.hemotrack.backend.model.instituicao.dto.CadastroRequest;
 import com.hemotrack.backend.model.instituicao.dto.CadastroResponse;

@@ -1,4 +1,4 @@
-package com.hemotrack.backend.model.shared;
+package com.hemotrack.backend.compartilhado;
 
 public enum FatorRh {
     POSITIVO, NEGATIVO

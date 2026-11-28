@@ -11,6 +11,8 @@ import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
+import com.hemotrack.backend.compartilhado.FatorRh;
+import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.model.indicadores.dto.IndicadoresResponse;
 import com.hemotrack.backend.model.indicadores.dto.IndicadoresResponse.DemandaComponente;
 import com.hemotrack.backend.model.indicadores.dto.IndicadoresResponse.EstoqueTipoSanguineo;
@@ -18,8 +20,6 @@ import com.hemotrack.backend.model.requisicao.Requisicao;
 import com.hemotrack.backend.model.requisicao.StatusRequisicao;
 import com.hemotrack.backend.model.sangue.Hemocomponente;
 import com.hemotrack.backend.model.sangue.StatusHemocomponente;
-import com.hemotrack.backend.model.sangue.TipoHemocomponente;
-import com.hemotrack.backend.model.shared.FatorRh;
 import com.hemotrack.backend.repositories.HemocomponenteRepository;
 import com.hemotrack.backend.repositories.RequisicaoRepository;
 
