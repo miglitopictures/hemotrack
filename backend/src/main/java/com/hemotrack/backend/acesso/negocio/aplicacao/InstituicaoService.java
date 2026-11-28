@@ -54,4 +54,14 @@ public class InstituicaoService {
 
         return InstituicaoResponse.de(instituicao);
     }
+
+    // interface publica para os outros contextos (Estoque, Expedicao): eles nao acessam o InstituicaoRepository
+    public InstituicaoResumo resumo(Long id) {
+        if (id == null) {
+            throw NaoEncontradoException.instituicao(id);
+        }
+        return instituicoes.findById(id)
+            .map(InstituicaoResumo::de)
+            .orElseThrow(() -> NaoEncontradoException.instituicao(id));
+    }
 }

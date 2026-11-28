@@ -16,7 +16,11 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.observation.ObservationRegistry;
+
 import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
+import com.hemotrack.backend.acesso.negocio.aplicacao.InstituicaoService;
 import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
 import com.hemotrack.backend.acesso.negocio.dominio.TipoInstituicao;
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
@@ -24,7 +28,9 @@ import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoProcessavelException;
 import com.hemotrack.backend.expedicao.apresentacao.RotaResponse;
 import com.hemotrack.backend.expedicao.dados.MapaTransporte;
+import com.hemotrack.backend.config.TelemetriaService;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.aplicacao.RequisicaoService;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 import com.hemotrack.backend.requisicao.negocio.dominio.RequisicaoDeTeste;
@@ -51,7 +57,10 @@ class RotaServiceTest {
     // o mapa e real (nao mock): ele e fixo e ja tem os proprios testes.
     @BeforeEach
     void montarService() {
-        service = new RotaService(requisicaoRepository, instituicaoRepository, new MapaTransporte());
+        // Requisicao e Acesso de verdade sobre os repositorios falsos
+        RequisicaoService requisicoes = new RequisicaoService(requisicaoRepository,
+            new TelemetriaService(new SimpleMeterRegistry(), ObservationRegistry.create()));
+        service = new RotaService(requisicoes, new InstituicaoService(instituicaoRepository), new MapaTransporte());
     }
 
     // ---------- montagem dos dados ----------

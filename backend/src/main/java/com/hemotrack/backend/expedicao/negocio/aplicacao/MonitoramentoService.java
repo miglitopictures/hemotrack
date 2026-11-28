@@ -10,13 +10,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
-import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
 import com.hemotrack.backend.expedicao.apresentacao.MonitoramentoResponse;
 import com.hemotrack.backend.expedicao.apresentacao.RotaResponse;
 import com.hemotrack.backend.expedicao.apresentacao.MonitoramentoResponse.LeituraTemperatura;
 import com.hemotrack.backend.expedicao.negocio.dominio.FaixaTemperatura;
 import com.hemotrack.backend.expedicao.negocio.dominio.SensorTemperatura;
-import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.aplicacao.RequisicaoService;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
@@ -33,19 +32,19 @@ public class MonitoramentoService {
     // o grafico de temperatura mostra no maximo a ultima hora (uma leitura por minuto)
     private static final int MAXIMO_LEITURAS = 60;
 
-    private final RequisicaoRepository requisicaoRepository;
+    private final RequisicaoService requisicoes;
     private final RotaService rotaService;
     private final SensorTemperatura sensor;
     private final Clock relogio;
     private final double kmPorMinuto;
 
     // velocidade da simulacao: 10 km/min deixa Recife -> Caruaru em ~15 minutos, bom para a demo.
-    public MonitoramentoService(RequisicaoRepository requisicaoRepository,
+    public MonitoramentoService(RequisicaoService requisicoes,
                                 RotaService rotaService,
                                 SensorTemperatura sensor,
                                 Clock relogio,
                                 @Value("${hemotrack.simulacao.km-por-minuto:10}") double kmPorMinuto) {
-        this.requisicaoRepository = requisicaoRepository;
+        this.requisicoes = requisicoes;
         this.rotaService = rotaService;
         this.sensor = sensor;
         this.relogio = relogio;
@@ -53,8 +52,7 @@ public class MonitoramentoService {
     }
 
     public MonitoramentoResponse monitorar(Long requisicaoId) {
-        Requisicao requisicao = requisicaoRepository.findById(requisicaoId)
-            .orElseThrow(NaoEncontradoException::requisicao);
+        Requisicao requisicao = requisicoes.carregar(requisicaoId);
 
         if (requisicao.getStatus() != StatusRequisicao.EM_TRANSITO) {
             throw ConflitoException.transicaoInvalida("Só é possível monitorar requisição EM_TRANSITO (está " + requisicao.getStatus() + ")");

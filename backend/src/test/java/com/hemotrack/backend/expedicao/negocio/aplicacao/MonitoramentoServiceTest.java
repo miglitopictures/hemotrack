@@ -21,7 +21,11 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.observation.ObservationRegistry;
+
 import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
+import com.hemotrack.backend.acesso.negocio.aplicacao.InstituicaoService;
 import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
 import com.hemotrack.backend.acesso.negocio.dominio.TipoInstituicao;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
@@ -31,7 +35,9 @@ import com.hemotrack.backend.expedicao.apresentacao.MonitoramentoResponse;
 import com.hemotrack.backend.expedicao.apresentacao.MonitoramentoResponse.LeituraTemperatura;
 import com.hemotrack.backend.expedicao.dados.MapaTransporte;
 import com.hemotrack.backend.expedicao.negocio.dominio.SensorTemperatura;
+import com.hemotrack.backend.config.TelemetriaService;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.aplicacao.RequisicaoService;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 import com.hemotrack.backend.requisicao.negocio.dominio.RequisicaoDeTeste;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
@@ -66,9 +72,11 @@ class MonitoramentoServiceTest {
 
     private MonitoramentoService serviceDepoisDe(Duration tempoDeViagem) {
         MapaTransporte mapa = new MapaTransporte();
-        RotaService rotaService = new RotaService(requisicaoRepository, instituicaoRepository, mapa);
+        RequisicaoService requisicoes = new RequisicaoService(requisicaoRepository,
+            new TelemetriaService(new SimpleMeterRegistry(), ObservationRegistry.create()));
+        RotaService rotaService = new RotaService(requisicoes, new InstituicaoService(instituicaoRepository), mapa);
         Clock relogio = Clock.fixed(ENVIO.plus(tempoDeViagem), ZoneOffset.UTC);
-        return new MonitoramentoService(requisicaoRepository, rotaService, sensorFalso, relogio, KM_POR_MINUTO);
+        return new MonitoramentoService(requisicoes, rotaService, sensorFalso, relogio, KM_POR_MINUTO);
     }
 
     private Requisicao existeRequisicao(StatusRequisicao status) {

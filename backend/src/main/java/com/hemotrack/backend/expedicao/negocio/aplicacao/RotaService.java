@@ -5,15 +5,14 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
-import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
+import com.hemotrack.backend.acesso.negocio.aplicacao.InstituicaoResumo;
+import com.hemotrack.backend.acesso.negocio.aplicacao.InstituicaoService;
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
-import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoProcessavelException;
 import com.hemotrack.backend.expedicao.apresentacao.RotaResponse;
 import com.hemotrack.backend.expedicao.dados.MapaTransporte;
 import com.hemotrack.backend.expedicao.negocio.dominio.GrafoTransporte;
-import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
+import com.hemotrack.backend.requisicao.negocio.aplicacao.RequisicaoService;
 import com.hemotrack.backend.requisicao.negocio.dominio.Requisicao;
 import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 
@@ -26,22 +25,22 @@ public class RotaService {
 
     // 422: o pedido esta certo, mas os dados cadastrados nao permitem calcular a rota.
 
-    private final RequisicaoRepository requisicaoRepository;
-    private final InstituicaoRepository instituicaoRepository;
+    // Requisicao e Acesso pelas interfaces publicas deles, nao pelos repositorios
+    private final RequisicaoService requisicoes;
+    private final InstituicaoService instituicoes;
     private final MapaTransporte mapa;
 
-    public RotaService(RequisicaoRepository requisicaoRepository,
-                       InstituicaoRepository instituicaoRepository,
+    public RotaService(RequisicaoService requisicoes,
+                       InstituicaoService instituicoes,
                        MapaTransporte mapa) {
-        this.requisicaoRepository = requisicaoRepository;
-        this.instituicaoRepository = instituicaoRepository;
+        this.requisicoes = requisicoes;
+        this.instituicoes = instituicoes;
         this.mapa = mapa;
     }
 
     public RotaResponse planejar(Long requisicaoId) {
-        Requisicao requisicao = requisicaoRepository.findById(requisicaoId)
-            .orElseThrow(NaoEncontradoException::requisicao);
-        
+        Requisicao requisicao = requisicoes.carregar(requisicaoId);
+
         // cenario 2: so distribui depois que as bolsas foram selecionadas (HU06 deixa a requisicao ALOCADA).
         if (requisicao.getStatus() != StatusRequisicao.ALOCADA) {
             throw ConflitoException.transicaoInvalida("A rota só pode ser planejada para requisição ALOCADA (bolsas já selecionadas)");
@@ -56,8 +55,8 @@ public class RotaService {
      */
     public RotaResponse calcularRota(Requisicao requisicao) {
         // origem e destino vem da propria requisicao, nunca do cliente.
-        Instituicao hemocentro = buscarInstituicao(requisicao.getHemocentroId());
-        Instituicao hospital = buscarInstituicao(requisicao.getHospitalId());
+        InstituicaoResumo hemocentro = instituicoes.resumo(requisicao.getHemocentroId());
+        InstituicaoResumo hospital = instituicoes.resumo(requisicao.getHospitalId());
 
         String origem = localizarNoMapa(hemocentro);
         String destino = localizarNoMapa(hospital);
@@ -74,25 +73,17 @@ public class RotaService {
 
         return new RotaResponse(
             requisicao.getId(),
-            new RotaResponse.Ponto(hemocentro.getId(), hemocentro.getRazaoSocial(), origem),
-            new RotaResponse.Ponto(hospital.getId(), hospital.getRazaoSocial(), destino),
+            new RotaResponse.Ponto(hemocentro.id(), hemocentro.razaoSocial(), origem),
+            new RotaResponse.Ponto(hospital.id(), hospital.razaoSocial(), destino),
             rota.locais(),
             kmAcumulado,
             rota.pesoTotal()
         );
     }
 
-    private Instituicao buscarInstituicao(Long id) {
-        if (id == null) {
-            throw NaoEncontradoException.instituicao(id);
-        }
-        return instituicaoRepository.findById(id)
-            .orElseThrow(() -> NaoEncontradoException.instituicao(id));
-    }
-
     // o municipio do cadastro e texto livre; o mapa devolve o nome oficial ou vazio.
-    private String localizarNoMapa(Instituicao instituicao) {
-        return mapa.localizar(instituicao.getMunicipio())
-            .orElseThrow(() -> NaoProcessavelException.municipioForaDoMapa(instituicao.getMunicipio(), instituicao.getRazaoSocial()));
+    private String localizarNoMapa(InstituicaoResumo instituicao) {
+        return mapa.localizar(instituicao.municipio())
+            .orElseThrow(() -> NaoProcessavelException.municipioForaDoMapa(instituicao.municipio(), instituicao.razaoSocial()));
     }
 }

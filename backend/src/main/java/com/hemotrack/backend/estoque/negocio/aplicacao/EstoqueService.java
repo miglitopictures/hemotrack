@@ -10,8 +10,8 @@ import java.util.Locale;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
-import com.hemotrack.backend.acesso.dados.InstituicaoRepository;
-import com.hemotrack.backend.acesso.negocio.dominio.Instituicao;
+import com.hemotrack.backend.acesso.negocio.aplicacao.InstituicaoResumo;
+import com.hemotrack.backend.acesso.negocio.aplicacao.InstituicaoService;
 import com.hemotrack.backend.acesso.negocio.dominio.Papel;
 import com.hemotrack.backend.acesso.negocio.dominio.StatusInstituicao;
 import com.hemotrack.backend.acesso.negocio.dominio.TipoInstituicao;
@@ -19,7 +19,6 @@ import com.hemotrack.backend.acesso.negocio.dominio.UsuarioAutenticado;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.DadosInvalidosException;
-import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
 import com.hemotrack.backend.estoque.apresentacao.HemocomponenteRequest;
 import com.hemotrack.backend.estoque.apresentacao.HemocomponenteResponse;
 import com.hemotrack.backend.estoque.dados.HemocomponenteRepository;
@@ -33,14 +32,14 @@ import com.hemotrack.backend.estoque.negocio.dominio.StatusHemocomponente;
 @Service
 public class EstoqueService {
 
-    private final InstituicaoRepository instituicaoRepository;
+    private final InstituicaoService instituicoes; // Acesso pela interface publica, nao pelo repositorio
     private final HemocomponenteRepository hemocomponenteRepository;
     private final Clock relogio;
 
-    public EstoqueService(InstituicaoRepository instituicaoRepository,
+    public EstoqueService(InstituicaoService instituicoes,
                           HemocomponenteRepository hemocomponenteRepository,
                           Clock relogio) {
-        this.instituicaoRepository = instituicaoRepository;
+        this.instituicoes = instituicoes;
         this.hemocomponenteRepository = hemocomponenteRepository;
         this.relogio = relogio;
     }
@@ -63,8 +62,8 @@ public class EstoqueService {
     // cenario 1: bolsa valida entra no estoque como DISPONIVEL
     public HemocomponenteResponse cadastrar(UsuarioAutenticado autenticado, Long instituicaoId,
                                             HemocomponenteRequest dados) {
-        Instituicao instituicao = exigirAcesso(autenticado, instituicaoId);
-        if (instituicao.getTipo() != TipoInstituicao.HEMOCENTRO) {
+        InstituicaoResumo instituicao = exigirAcesso(autenticado, instituicaoId);
+        if (instituicao.tipo() != TipoInstituicao.HEMOCENTRO) {
             throw new AccessDeniedException("Só hemocentro cadastra bolsas no estoque.");
         }
 
@@ -100,9 +99,8 @@ public class EstoqueService {
     }
 
     // mesmo criterio do MembroService: so a propria instituicao (aprovada), ou o ADMIN_SISTEMA
-    private Instituicao exigirAcesso(UsuarioAutenticado autenticado, Long instituicaoId) {
-        Instituicao instituicao = instituicaoRepository.findById(instituicaoId)
-            .orElseThrow(() -> NaoEncontradoException.instituicao(instituicaoId));
+    private InstituicaoResumo exigirAcesso(UsuarioAutenticado autenticado, Long instituicaoId) {
+        InstituicaoResumo instituicao = instituicoes.resumo(instituicaoId);
 
         if (autenticado.papel() == Papel.ADMIN_SISTEMA) {
             return instituicao;
@@ -110,7 +108,7 @@ public class EstoqueService {
         if (!instituicaoId.equals(autenticado.instituicaoId())) {
             throw new AccessDeniedException("Você só acessa o estoque da sua própria instituição.");
         }
-        if (instituicao.getStatus() != StatusInstituicao.APROVADA) {
+        if (instituicao.status() != StatusInstituicao.APROVADA) {
             throw new AccessDeniedException("A instituição ainda não foi aprovada.");
         }
         return instituicao;
