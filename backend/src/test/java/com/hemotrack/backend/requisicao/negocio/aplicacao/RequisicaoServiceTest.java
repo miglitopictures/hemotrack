@@ -216,28 +216,20 @@ class RequisicaoServiceTest {
     // regra nova (TDD - ciclo B): so requisicao ABERTA pode ser atualizada.
     // antes, atualizar() mudava a prioridade ate de uma requisicao RECUSADA ou ATENDIDA.
 
-    @Test 
-    void atualizar_mudaApenasPrioridade() {
+    @Test
+    void alterarPrioridade_mudaApenasPrioridade() {
         // preparar
         Requisicao requisicaoSalva = requisicaoAberta();
-        
-        // precisa ser uma instancia NOVA: "requisicaoNova = requisicaoSalva" apontaria para o mesmo
-        // objeto, e alterar uma alteraria a outra. Todos os campos diferentes do original:
-        Requisicao requisicaoNova = requisicaoAberta();
-        requisicaoNova.setvolumeMl(900.0);
-        requisicaoNova.setAbo(TipoABO.AB);
-        requisicaoNova.setPrioridade(Prioridade.EMERGENCIA);
-        
+
         when(repository.findById(1L)).thenReturn(Optional.of(requisicaoSalva));
         when(repository.save(any(Requisicao.class))).thenAnswer(inv -> inv.getArgument(0));
 
         // executar
-        Requisicao resultado = service.atualizar(requisicaoNova, 1L);
-        
+        Requisicao resultado = service.alterarPrioridade(1L, Prioridade.EMERGENCIA);
+
         // verificar
-        assertThat(resultado.getPrioridade()).isEqualTo(requisicaoNova.getPrioridade());
-        // comparar com o valor ORIGINAL exato (e nao "diferente do novo"): prova que o campo nao foi
-        // copiado, e quebra se alguem trocar o metodo por um "copia tudo"
+        assertThat(resultado.getPrioridade()).isEqualTo(Prioridade.EMERGENCIA);
+        // o resto do pedido continua o original
         assertThat(resultado.getAbo()).isEqualTo(TipoABO.O);
         assertThat(resultado.getVolumeMl()).isEqualTo(450.0);
         verify(repository).save(requisicaoSalva);
@@ -245,24 +237,20 @@ class RequisicaoServiceTest {
 
     // roda 1x para cada status que NAO e ABERTA (mode = EXCLUDE inverte o filtro names):
     // ACEITA, ALOCADA, ATENDIDA, RECUSADA e CANCELADA.
-    @ParameterizedTest
+        @ParameterizedTest
     @EnumSource(value = StatusRequisicao.class, names = {"ABERTA"}, mode = EnumSource.Mode.EXCLUDE)
-    void atualizar_requisicaoNaoAberta_lanca409ENaoAltera(StatusRequisicao status) {
+    void alterarPrioridade_requisicaoNaoAberta_lanca409ENaoAltera(StatusRequisicao status) {
         // preparar
         Requisicao requisicaoSalva = requisicaoAberta();
         requisicaoSalva.setStatus(status);
 
-        Requisicao requisicaoNova = requisicaoAberta();
-        requisicaoNova.setPrioridade(Prioridade.EMERGENCIA);
-
         when(repository.findById(1L)).thenReturn(Optional.of(requisicaoSalva));
 
         // executar
-        Throwable erro = catchThrowable(() -> service.atualizar(requisicaoNova, 1L));
+        Throwable erro = catchThrowable(() -> service.alterarPrioridade(1L, Prioridade.EMERGENCIA));
 
         // verificar
         assertThat(erro).isInstanceOf(ConflitoException.class).hasMessage("Requisição não está aberta");
-        
         assertThat(requisicaoSalva.getPrioridade()).isEqualTo(Prioridade.NORMAL); // nao mexeu no objeto
         verify(repository, never()).save(any());
     }
