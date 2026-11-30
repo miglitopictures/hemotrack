@@ -48,8 +48,8 @@ import {
 import { cn } from "@/lib/utils";
 
 // Fluxo do hemocentro (HU05 + HU06), na mesma ordem do back:
-// Pendente -> aceitar (ACEITA) -> escolher bolsas compatíveis -> reservar (ALOCADA = "Em separação")
-// -> planejar e despachar (HU07/HU08).
+// Pendente (vê o estoque compatível) -> aceitar só se o estoque cobre o volume (#65)
+// -> escolher bolsas -> reservar (ALOCADA = "Em separação") -> planejar e despachar (HU07/HU08).
 export const Route = createFileRoute("/hemocentro/solicitacoes/$id")({
   head: () => ({
     meta: [
@@ -70,9 +70,10 @@ export const Route = createFileRoute("/hemocentro/solicitacoes/$id")({
     const solicitacao = await obterSolicitacao(params.id);
     if (!solicitacao) throw notFound();
 
-    // aceita: mostra o estoque compatível para escolher (FEFO, vem ordenado do back)
+    // pendente ou aceita: mostra o estoque compatível (FEFO, vem ordenado do back).
+    // Pendente: para decidir se aceita (#65). Aceita: para escolher as bolsas.
     let compativeis: BolsaDoEstoque[] = [];
-    if (solicitacao.status === "Aceita") {
+    if (solicitacao.status === "Pendente" || solicitacao.status === "Aceita") {
       compativeis = await listarCompativeisDaSolicitacao(solicitacao.id);
     }
 
@@ -113,6 +114,13 @@ function AnaliseSolicitacao() {
   const escolhendo = sol.status === "Aceita";
   const separada = sol.status === "Em separação";
 
+  // #65: soma em mL das bolsas compatíveis, a mesma conta que o back faz no aceite
+  let volumeDisponivel = 0;
+  for (const b of compativeis) {
+    volumeDisponivel += b.volumeMl;
+  }
+  const estoqueCobre = sol.volumeMl === undefined || volumeDisponivel >= sol.volumeMl;
+
   const completa = selecionadas.length === sol.quantidade;
   const faltam = sol.quantidade - selecionadas.length;
 
@@ -127,8 +135,8 @@ function AnaliseSolicitacao() {
     }, {}),
   );
 
-  // a lista mostrada: para escolher (Aceita) ou as já reservadas (Em separação em diante)
-  const lista = escolhendo ? compativeis : reservadas;
+  // a lista mostrada: estoque compatível (Pendente/Aceita) ou as já reservadas (Em separação em diante)
+  const lista = pendente || escolhendo ? compativeis : reservadas;
 
   function alternar(id: number) {
     setSelecionadas((prev) => {
@@ -185,11 +193,13 @@ function AnaliseSolicitacao() {
     }, "Não foi possível recusar");
   }
 
-  const descricaoLista = escolhendo
-    ? `${compativeis.length} bolsa(s) livres de ${sol.componente.toLowerCase()} · tipos aceitos para ${sol.tipoSanguineo}: ${aceitos.join(", ")}`
-    : lista.length > 0
-      ? `${lista.length} bolsa(s) reservadas para esta solicitação`
-      : `Tipos aceitos para ${sol.tipoSanguineo}: ${aceitos.join(", ")}`;
+  const descricaoLista = pendente
+    ? `${compativeis.length} bolsa(s) · ${volumeDisponivel} de ${sol.volumeMl ?? "?"} mL pedidos · tipos aceitos para ${sol.tipoSanguineo}: ${aceitos.join(", ")}`
+    : escolhendo
+      ? `${compativeis.length} bolsa(s) livres de ${sol.componente.toLowerCase()} · tipos aceitos para ${sol.tipoSanguineo}: ${aceitos.join(", ")}`
+      : lista.length > 0
+        ? `${lista.length} bolsa(s) reservadas para esta solicitação`
+        : `Tipos aceitos para ${sol.tipoSanguineo}: ${aceitos.join(", ")}`;
 
   return (
     <AppShell role="hemocentro">
@@ -240,27 +250,24 @@ function AnaliseSolicitacao() {
           </Panel>
 
           <Panel
-            title={escolhendo ? "Bolsas compatíveis em estoque" : "Bolsas da remessa"}
+            title={pendente || escolhendo ? "Bolsas compatíveis em estoque" : "Bolsas da remessa"}
             description={descricaoLista}
             actions={
-              escolhendo ? (
+              pendente || escolhendo ? (
                 <span className="rounded-full border border-warning/25 bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning">
                   Validade mais próxima primeiro (FEFO)
                 </span>
               ) : null
             }
           >
-            {pendente ? (
-              <EstadoVazio
-                titulo="Aceite a solicitação para escolher as bolsas"
-                descricao="Depois de aceitar, o estoque compatível do seu hemocentro aparece aqui."
-              />
-            ) : lista.length === 0 ? (
+            {lista.length === 0 ? (
               <EstadoVazio
                 titulo={
-                  escolhendo ? "Nenhuma bolsa compatível disponível" : "Nenhuma bolsa reservada"
+                  pendente || escolhendo
+                    ? "Nenhuma bolsa compatível disponível"
+                    : "Nenhuma bolsa reservada"
                 }
-                {...(escolhendo
+                {...(pendente || escolhendo
                   ? {
                       descricao:
                         "Não há estoque compatível e dentro da validade no seu hemocentro agora.",
@@ -270,7 +277,8 @@ function AnaliseSolicitacao() {
             ) : (
               <ul className="divide-y divide-border">
                 {lista.map((b) => {
-                  const ativa = escolhendo ? selecionadas.includes(b.id) : true;
+                  // pendente: só consulta, nenhuma bolsa marcada
+                  const ativa = escolhendo ? selecionadas.includes(b.id) : !pendente;
                   const escassa = ehTipoEscasso(b.tipoSanguineo, sol.tipoSanguineo);
                   return (
                     <li key={b.id}>
@@ -342,7 +350,7 @@ function AnaliseSolicitacao() {
                   whileHover={{ y: -2 }}
                   whileTap={{ scale: 0.96 }}
                   onClick={aceitar}
-                  disabled={processando || decisao !== null}
+                  disabled={processando || decisao !== null || !estoqueCobre}
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-card disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {processando ? (
@@ -352,6 +360,13 @@ function AnaliseSolicitacao() {
                   )}
                   Aceitar solicitação
                 </motion.button>
+                {!estoqueCobre ? (
+                  <p className="flex gap-2 rounded-xl border border-warning/25 bg-warning-soft px-3 py-2 text-xs font-medium text-warning">
+                    <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                    Estoque compatível insuficiente ({volumeDisponivel} de {sol.volumeMl} mL).
+                    Recuse informando o motivo.
+                  </p>
+                ) : null}
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.96 }}
