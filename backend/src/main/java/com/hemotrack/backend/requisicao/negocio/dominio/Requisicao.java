@@ -61,7 +61,7 @@ public class Requisicao {
 
     @Nullable
     private Long hemocentroId; // hemocentro que aceitou ou recusou a requisicao
-    
+
     @Nullable
     private Instant dataEnvio; // HU08: quando o hemocentro despachou o lote (EM_TRANSITO)
 

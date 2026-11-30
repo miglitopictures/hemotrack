@@ -37,28 +37,31 @@ public class RequisicaoController {
     
     // Rotas da nossa API de requisicoes
 
-    // listar todas as requisicoes de trasfusao
+    // listar as requisicoes que a instituicao do token pode ver (#17).
+    // ?hospitalId deixou de ser lido: quem decide o filtro e o token.
     @GetMapping("")
-    List<RequisicaoResponse> mostrarTodas(@RequestParam(required = false) Long hospitalId) {
-        return RequisicaoResponse.de(service.listarTodos(hospitalId));
+    List<RequisicaoResponse> mostrarTodas(@AuthenticationPrincipal UsuarioAutenticado autenticado) {
+        return RequisicaoResponse.de(service.listarTodos(autenticado));
     }
 
-    // criar nova requisicao
+    // criar nova requisicao (so hospital, para si mesmo)
     @PostMapping("")
-    RequisicaoResponse criarRequisicao(@Valid @RequestBody CriarRequisicaoRequest corpo) {
-        return RequisicaoResponse.de(service.salvar(corpo.paraRequisicao()));
+    RequisicaoResponse criarRequisicao(@AuthenticationPrincipal UsuarioAutenticado autenticado,
+                                       @Valid @RequestBody CriarRequisicaoRequest corpo) {
+        return RequisicaoResponse.de(service.salvar(corpo.paraRequisicao(), autenticado));
     }
 
-    // retorna uma requisicao, com id indicado
+    // retorna uma requisicao, com id indicado (404 se nao for visivel para quem pede)
     @GetMapping("/{id}")
-    RequisicaoResponse mostrarUma(@PathVariable Long id) {
-        return RequisicaoResponse.de(service.buscarPorId(id));
+    RequisicaoResponse mostrarUma(@AuthenticationPrincipal UsuarioAutenticado autenticado, @PathVariable Long id) {
+        return RequisicaoResponse.de(service.buscarPorId(id, autenticado));
     }
 
-    // alterar a prioridade de uma requisicao {id} (so enquanto ABERTA)
+    // alterar a prioridade de uma requisicao {id} (so enquanto ABERTA, so o hospital dono)
     @PutMapping("/{id}")
-    RequisicaoResponse atualizarRequisicao(@Valid @RequestBody AlterarPrioridadeRequest corpo, @PathVariable Long id) {
-        return RequisicaoResponse.de(service.alterarPrioridade(id, corpo.prioridade()));
+    RequisicaoResponse atualizarRequisicao(@AuthenticationPrincipal UsuarioAutenticado autenticado,
+                                           @Valid @RequestBody AlterarPrioridadeRequest corpo, @PathVariable Long id) {
+        return RequisicaoResponse.de(service.alterarPrioridade(id, corpo.prioridade(), autenticado));
     }
 
     // aceitar uma requisicao {id}: so se o hemocentro tem estoque compativel (HU05, #65)
@@ -67,11 +70,11 @@ public class RequisicaoController {
         return RequisicaoResponse.de(selecaoService.aceitar(id, hemocentroId));
     }
 
-    // recusar uma requisicao {id}: quem recusa e a instituicao do token (#17)
+    // recusar uma requisicao {id}: so hemocentro, e quem recusa e a instituicao do token (#17)
     @PostMapping("/{id}/recusar")
     RequisicaoResponse recusarRequisicao(@AuthenticationPrincipal UsuarioAutenticado autenticado,
                                          @RequestBody RecusaRequest body, @PathVariable Long id) {
-        return RequisicaoResponse.de(service.recusar(body.getMotivoRecusa(), id, autenticado.instituicaoId()));
+        return RequisicaoResponse.de(service.recusar(body.getMotivoRecusa(), id, autenticado));
     }
 
 
@@ -89,10 +92,10 @@ public class RequisicaoController {
         return RequisicaoResponse.de(selecaoService.alocar(id, body.hemocomponenteIds()));
     }
 
-    // deletar uma requisicao {id}
+    // deletar uma requisicao {id} (so o hospital dono)
     @DeleteMapping("/{id}")
-    void deletarRequisicao(@PathVariable Long id) {
-        service.remover(id);
+    void deletarRequisicao(@AuthenticationPrincipal UsuarioAutenticado autenticado, @PathVariable Long id) {
+        service.remover(id, autenticado);
     }
 
 }

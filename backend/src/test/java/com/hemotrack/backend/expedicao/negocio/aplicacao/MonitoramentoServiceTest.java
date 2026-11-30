@@ -72,9 +72,10 @@ class MonitoramentoServiceTest {
 
     private MonitoramentoService serviceDepoisDe(Duration tempoDeViagem) {
         MapaTransporte mapa = new MapaTransporte();
+        InstituicaoService instituicoes = new InstituicaoService(instituicaoRepository);
         RequisicaoService requisicoes = new RequisicaoService(requisicaoRepository,
-            new TelemetriaService(new SimpleMeterRegistry(), ObservationRegistry.create()));
-        RotaService rotaService = new RotaService(requisicoes, new InstituicaoService(instituicaoRepository), mapa);
+            new TelemetriaService(new SimpleMeterRegistry(), ObservationRegistry.create()), instituicoes);
+        RotaService rotaService = new RotaService(requisicoes, instituicoes, mapa);
         Clock relogio = Clock.fixed(ENVIO.plus(tempoDeViagem), ZoneOffset.UTC);
         return new MonitoramentoService(requisicoes, rotaService, sensorFalso, relogio, KM_POR_MINUTO);
     }

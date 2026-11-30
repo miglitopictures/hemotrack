@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -25,6 +26,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.ObservationRegistry;
 
+import com.hemotrack.backend.acesso.negocio.aplicacao.InstituicaoService;
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
 import com.hemotrack.backend.config.TelemetriaService;
@@ -64,8 +66,10 @@ class TransporteServiceTest {
     void montarService() {
         Clock relogio = Clock.fixed(AGORA, ZoneOffset.UTC);
         // Requisicao e Estoque de verdade sobre os repositorios falsos: a Expedicao so fala com eles
+        // a Expedicao so usa a interface publica da Requisicao (carregar, despachar...), que nao consulta o Acesso
         RequisicaoService requisicoes = new RequisicaoService(requisicaoRepository,
-            new TelemetriaService(new SimpleMeterRegistry(), ObservationRegistry.create()));
+            new TelemetriaService(new SimpleMeterRegistry(), ObservationRegistry.create()),
+            mock(InstituicaoService.class));
         service = new TransporteService(requisicoes, new BolsasDoEstoque(bolsaRepository), relogio);
     }
 
