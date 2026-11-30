@@ -33,6 +33,8 @@ export type Solicitacao = {
   componente: string;
   tipoSanguineo: string;
   quantidade: number;
+  /** mL pedidos (vem do back). O aceite compara com o estoque compatível em mL (#65). */
+  volumeMl?: number;
   prioridade: Prioridade;
   status: Status;
   /** ISO 8601 — formate na exibição com formatarDataHora(). */

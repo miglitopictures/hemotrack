@@ -148,6 +148,7 @@ export function requisicaoParaSolicitacao(r: RequisicaoBack): Solicitacao {
     componente: COMPONENTE_DO_BACK[r.tipo],
     tipoSanguineo: tipoSanguineoDoBack(r.abo, r.rh),
     quantidade: Math.max(1, Math.ceil(r.volumeMl / VOLUME_PADRAO_ML[r.tipo])), // mL -> bolsas
+    volumeMl: r.volumeMl,
     prioridade: PRIORIDADE_DO_BACK[r.prioridade],
     status: STATUS_DO_BACK[r.status],
     criadaEm: r.dataCriacao,

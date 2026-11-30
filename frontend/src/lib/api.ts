@@ -154,7 +154,8 @@ export async function criarSolicitacao(dados: NovaSolicitacao): Promise<Solicita
   }
 }
 
-// HU05: aceitar só muda o status para ACEITA e grava o hemocentro logado.
+// HU05: aceita só se o hemocentro logado tem estoque compatível que cobre o volume (#65);
+// sem estoque o back responde 422 e a solicitação segue Pendente.
 // A escolha das bolsas vem depois (HU06): listarCompativeisDaSolicitacao + reservarBolsas.
 export async function aceitarSolicitacao(id: string): Promise<Solicitacao> {
   const idBack = id.replace(/^REQ-/, "");
@@ -187,11 +188,16 @@ export async function recusarSolicitacao(id: string, motivo: string): Promise<So
 // Seleção de bolsas (HU06) — ligado ao back
 // ---------------------------------------------------------------------------
 
-/** Bolsas do estoque do hemocentro que servem para a requisição ACEITA, validade mais próxima primeiro (FEFO). */
+/**
+ * Bolsas do estoque do hemocentro logado que servem para a requisição, validade mais próxima primeiro (FEFO).
+ * Pendente: o back usa o hemocentroId informado; Aceita: usa o hemocentro que aceitou (#65).
+ */
 export async function listarCompativeisDaSolicitacao(id: string): Promise<BolsaDoEstoque[]> {
   const idBack = id.replace(/^REQ-/, "");
   try {
-    const bolsasBack = await httpGet<BolsaBack[]>(`/requisicoes/${idBack}/compativeis`);
+    const bolsasBack = await httpGet<BolsaBack[]>(
+      `/requisicoes/${idBack}/compativeis?hemocentroId=${instituicaoLogada()}`,
+    );
     return bolsasBack.map(bolsaParaTela);
   } catch (erro) {
     throw paraErroDeApi(erro);
