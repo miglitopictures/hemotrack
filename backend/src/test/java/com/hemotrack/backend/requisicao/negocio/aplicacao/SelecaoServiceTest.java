@@ -3,6 +3,7 @@ package com.hemotrack.backend.requisicao.negocio.aplicacao;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -16,8 +17,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.hemotrack.backend.acesso.negocio.aplicacao.InstituicaoResumo;
+import com.hemotrack.backend.acesso.negocio.aplicacao.InstituicaoService;
+import com.hemotrack.backend.acesso.negocio.dominio.Papel;
+import com.hemotrack.backend.acesso.negocio.dominio.StatusInstituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.TipoInstituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.UsuarioAutenticado;
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
@@ -37,7 +45,6 @@ import com.hemotrack.backend.requisicao.negocio.dominio.StatusRequisicao;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.hemotrack.backend.compartilhado.excecoes.DadosInvalidosException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoEncontradoException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoProcessavelException;
 
@@ -46,11 +53,20 @@ class SelecaoServiceTest {
 
     private static final Long HEMOCENTRO = 7L;
 
+    // quem chama (#17): a instituicao vem do token. A tecnica e do HEMOCENTRO (7).
+    private static final UsuarioAutenticado TECNICA = new UsuarioAutenticado(3L, HEMOCENTRO, Papel.OPERADOR);
+    private static final UsuarioAutenticado TECNICA_DE_OUTRO_HEMOCENTRO = new UsuarioAutenticado(4L, 8L, Papel.OPERADOR);
+    private static final UsuarioAutenticado HOSPITAL = new UsuarioAutenticado(5L, 10L, Papel.OPERADOR);
+
     @Mock
     private RequisicaoRepository requisicaoRepository;
 
     @Mock
     private BolsaRepository bolsaRepository;
+
+    // o Acesso diz o tipo da instituicao do token
+    @Mock
+    private InstituicaoService instituicoes;
 
     // relogio fixo: o "hoje" do teste e sempre 01/12/2026 (o mesmo dia do cenario Gherkin da B.3),
     // nao importa em que dia a esteira rode.
@@ -64,7 +80,18 @@ class SelecaoServiceTest {
     @BeforeEach
     void criarService() {
         // o Estoque de verdade sobre o repositorio falso: o teste continua controlando as bolsas
-        service = new SelecaoService(requisicaoRepository, new BolsasDoEstoque(bolsaRepository), RELOGIO);
+        service = new SelecaoService(requisicaoRepository, new BolsasDoEstoque(bolsaRepository), RELOGIO,
+                                     instituicoes);
+        // quase todo teste chama como a TECNICA: lenient porque os testes com outro usuario nao usam este stub
+        lenient().when(instituicoes.resumo(HEMOCENTRO)).thenReturn(resumo(HEMOCENTRO, TipoInstituicao.HEMOCENTRO));
+    }
+
+    private InstituicaoResumo resumo(Long id, TipoInstituicao tipo) {
+        return new InstituicaoResumo(id, "Instituicao " + id, "Recife", tipo, StatusInstituicao.APROVADA);
+    }
+
+    private void instituicaoE(UsuarioAutenticado usuario, TipoInstituicao tipo) {
+        when(instituicoes.resumo(usuario.instituicaoId())).thenReturn(resumo(usuario.instituicaoId(), tipo));
     }
 
     // ---------- montagem dos dados ----------
@@ -112,7 +139,7 @@ class SelecaoServiceTest {
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(300)));
         estoqueDoHemocentro(List.of(oNegativo, bPositivo, plasmaA));
 
-        assertEquals(BolsaDoEstoque.de(List.of(oNegativo)), service.listarCompativeis(1L, null));
+        assertEquals(BolsaDoEstoque.de(List.of(oNegativo)), service.listarCompativeis(1L, TECNICA));
     }
 
     @Test
@@ -123,7 +150,7 @@ class SelecaoServiceTest {
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(300)));
         estoqueDoHemocentro(List.of(vencida, valida));
 
-        assertEquals(BolsaDoEstoque.de(List.of(valida)), service.listarCompativeis(1L, null));
+        assertEquals(BolsaDoEstoque.de(List.of(valida)), service.listarCompativeis(1L, TECNICA));
     }
 
     @Test
@@ -135,35 +162,36 @@ class SelecaoServiceTest {
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(300)));
         estoqueDoHemocentro(List.of(vence20, vence3, vence10));
 
-        assertEquals(BolsaDoEstoque.de(List.of(vence3, vence10, vence20)), service.listarCompativeis(1L, null));
+        assertEquals(BolsaDoEstoque.de(List.of(vence3, vence10, vence20)), service.listarCompativeis(1L, TECNICA));
     }
 
-        @Test
-    void listarCompativeis_requisicaoAberta_usaHemocentroInformado() {
+    // HU05 (#65): a tecnica ve o estoque compativel do proprio hemocentro antes de aceitar
+    @Test
+    void listarCompativeis_requisicaoAberta_usaHemocentroDoToken() {
         Bolsa valida = hemacias(TipoABO.A, FatorRh.POSITIVO, 10);
 
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAberta(300)));
         estoqueDoHemocentro(List.of(valida));
 
-        assertEquals(BolsaDoEstoque.de(List.of(valida)), service.listarCompativeis(1L, HEMOCENTRO));
+        assertEquals(BolsaDoEstoque.de(List.of(valida)), service.listarCompativeis(1L, TECNICA));
     }
 
+    // #17: hospital nao consulta o estoque de hemocentro
     @Test
-    void listarCompativeis_requisicaoAbertaSemHemocentro_dadosInvalidos() {
-        when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAberta(300)));
+    void listarCompativeis_hospital_acessoNegado() {
+        instituicaoE(HOSPITAL, TipoInstituicao.HOSPITAL);
 
-        assertThrows(DadosInvalidosException.class, () -> service.listarCompativeis(1L, null));
+        assertThrows(AccessDeniedException.class, () -> service.listarCompativeis(1L, HOSPITAL));
     }
 
+    // #17: requisicao aceita por outro hemocentro responde como se nao existisse
     @Test
-    void listarCompativeis_requisicaoAceita_usaHemocentroDaRequisicaoENaoOInformado() {
-        Bolsa valida = hemacias(TipoABO.A, FatorRh.POSITIVO, 10);
-
+    void listarCompativeis_requisicaoAceitaPorOutroHemocentro_naoEncontrada() {
+        instituicaoE(TECNICA_DE_OUTRO_HEMOCENTRO, TipoInstituicao.HEMOCENTRO);
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(300)));
-        // so o estoque do HEMOCENTRO tem bolsa: se o service usasse o 99, a lista viria vazia
-        estoqueDoHemocentro(List.of(valida));
 
-        assertEquals(BolsaDoEstoque.de(List.of(valida)), service.listarCompativeis(1L, 99L));
+        assertThrows(NaoEncontradoException.class,
+            () -> service.listarCompativeis(1L, TECNICA_DE_OUTRO_HEMOCENTRO));
     }
 
     @Test
@@ -171,7 +199,7 @@ class SelecaoServiceTest {
         Requisicao recusada = RequisicaoDeTeste.levarPara(requisicaoAberta(300), StatusRequisicao.RECUSADA, HEMOCENTRO);
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(recusada));
 
-        assertThrows(ConflitoException.class, () -> service.listarCompativeis(1L, HEMOCENTRO));
+        assertThrows(ConflitoException.class, () -> service.listarCompativeis(1L, TECNICA));
     }
 
     // ---------- aceitar (HU05, #65) ----------
@@ -184,7 +212,7 @@ class SelecaoServiceTest {
         estoqueDoHemocentro(List.of(hemacias(TipoABO.A, FatorRh.POSITIVO, 10)));
         when(requisicaoRepository.save(any(Requisicao.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Requisicao resultado = service.aceitar(1L, HEMOCENTRO);
+        Requisicao resultado = service.aceitar(1L, TECNICA);
 
         assertEquals(StatusRequisicao.ACEITA, resultado.getStatus());
         assertEquals(HEMOCENTRO, resultado.getHemocentroId());
@@ -198,7 +226,7 @@ class SelecaoServiceTest {
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(aberta));
         estoqueDoHemocentro(List.of());
 
-        assertThrows(NaoProcessavelException.class, () -> service.aceitar(1L, HEMOCENTRO));
+        assertThrows(NaoProcessavelException.class, () -> service.aceitar(1L, TECNICA));
         assertEquals(StatusRequisicao.ABERTA, aberta.getStatus());
         verify(requisicaoRepository, never()).save(any());
     }
@@ -211,7 +239,7 @@ class SelecaoServiceTest {
             bolsa(TipoHemocomponente.HEMACIAS, TipoABO.O, FatorRh.NEGATIVO, 10, 450)));
         when(requisicaoRepository.save(any(Requisicao.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        assertEquals(StatusRequisicao.ACEITA, service.aceitar(1L, HEMOCENTRO).getStatus());
+        assertEquals(StatusRequisicao.ACEITA, service.aceitar(1L, TECNICA).getStatus());
     }
 
     // so a bolsa valida conta (300 ml): a que vence hoje, a incompativel e a de outro tipo ficam fora da soma
@@ -226,7 +254,7 @@ class SelecaoServiceTest {
             bolsa(TipoHemocomponente.PLASMA, TipoABO.A, FatorRh.POSITIVO, 10, 300)));
 
         NaoProcessavelException erro = assertThrows(NaoProcessavelException.class,
-            () -> service.aceitar(1L, HEMOCENTRO));
+            () -> service.aceitar(1L, TECNICA));
         assertEquals("Estoque compatível insuficiente: 300.0 ml disponíveis para 600.0 ml pedidos",
             erro.getMessage());
         assertEquals(StatusRequisicao.ABERTA, aberta.getStatus());
@@ -236,7 +264,7 @@ class SelecaoServiceTest {
     void aceitar_requisicaoJaAceita_conflitoENaoSalva() {
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(300)));
 
-        ConflitoException erro = assertThrows(ConflitoException.class, () -> service.aceitar(1L, 99L));
+        ConflitoException erro = assertThrows(ConflitoException.class, () -> service.aceitar(1L, TECNICA));
         assertEquals("Requisição não está aberta", erro.getMessage());
         verify(requisicaoRepository, never()).save(any());
     }
@@ -245,7 +273,25 @@ class SelecaoServiceTest {
     void aceitar_requisicaoInexistente_naoEncontrada() {
         when(requisicaoRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(NaoEncontradoException.class, () -> service.aceitar(1L, HEMOCENTRO));
+        assertThrows(NaoEncontradoException.class, () -> service.aceitar(1L, TECNICA));
+    }
+
+    // #17: o hemocentro que aceita e o do token, e hospital nao aceita
+    @Test
+    void aceitar_hospital_acessoNegadoENaoSalva() {
+        instituicaoE(HOSPITAL, TipoInstituicao.HOSPITAL);
+
+        assertThrows(AccessDeniedException.class, () -> service.aceitar(1L, HOSPITAL));
+        verify(requisicaoRepository, never()).save(any());
+    }
+
+    @Test
+    void aceitar_requisicaoAceitaPorOutroHemocentro_naoEncontradaENaoSalva() {
+        instituicaoE(TECNICA_DE_OUTRO_HEMOCENTRO, TipoInstituicao.HEMOCENTRO);
+        when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(300)));
+
+        assertThrows(NaoEncontradoException.class, () -> service.aceitar(1L, TECNICA_DE_OUTRO_HEMOCENTRO));
+        verify(requisicaoRepository, never()).save(any());
     }
 
     // ---------- alocar ----------
@@ -260,7 +306,7 @@ class SelecaoServiceTest {
         when(bolsaRepository.findAllById(ids)).thenReturn(List.of(b1, b2));
         when(requisicaoRepository.save(any(Requisicao.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Requisicao resultado = service.alocar(1L, ids);
+        Requisicao resultado = service.alocar(1L, ids, TECNICA);
 
         assertEquals(StatusRequisicao.ALOCADA, resultado.getStatus());
         assertEquals(StatusHemocomponente.RESERVADO, b1.getStatus());
@@ -277,7 +323,7 @@ class SelecaoServiceTest {
         when(bolsaRepository.findAllById(ids)).thenReturn(List.of(b1));
 
         RegraVioladaException erro = assertThrows(RegraVioladaException.class,
-            () -> service.alocar(1L, ids));
+            () -> service.alocar(1L, ids, TECNICA));
         assertEquals("Volume selecionado (300.0 ml) não atende ao solicitado (500.0 ml)", erro.getMessage());
         assertEquals(StatusHemocomponente.DISPONIVEL, b1.getStatus());
     }
@@ -292,7 +338,7 @@ class SelecaoServiceTest {
         when(bolsaRepository.findAllById(ids)).thenReturn(List.of(reservada));
 
         ConflitoException erro = assertThrows(ConflitoException.class,
-            () -> service.alocar(1L, ids));
+            () -> service.alocar(1L, ids, TECNICA));
         assertEquals("bolsa-nao-serve", erro.getCodigo());
     }
 
@@ -307,8 +353,27 @@ class SelecaoServiceTest {
         when(bolsaRepository.findAllById(ids)).thenReturn(List.of(venceHoje));
 
         ConflitoException erro = assertThrows(ConflitoException.class,
-            () -> service.alocar(1L, ids));
+            () -> service.alocar(1L, ids, TECNICA));
         assertEquals("bolsa-nao-serve", erro.getCodigo());
         assertEquals(StatusHemocomponente.DISPONIVEL, venceHoje.getStatus());
+    }
+
+    // #17: so o hemocentro que aceitou aloca; hospital nao aloca
+    @Test
+    void alocar_outroHemocentro_naoEncontradaENaoReserva() {
+        instituicaoE(TECNICA_DE_OUTRO_HEMOCENTRO, TipoInstituicao.HEMOCENTRO);
+        when(requisicaoRepository.findById(1L)).thenReturn(Optional.of(requisicaoAceita(300)));
+
+        assertThrows(NaoEncontradoException.class,
+            () -> service.alocar(1L, List.of(10L), TECNICA_DE_OUTRO_HEMOCENTRO));
+        verify(bolsaRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void alocar_hospital_acessoNegadoENaoReserva() {
+        instituicaoE(HOSPITAL, TipoInstituicao.HOSPITAL);
+
+        assertThrows(AccessDeniedException.class, () -> service.alocar(1L, List.of(10L), HOSPITAL));
+        verify(bolsaRepository, never()).saveAll(any());
     }
 }
