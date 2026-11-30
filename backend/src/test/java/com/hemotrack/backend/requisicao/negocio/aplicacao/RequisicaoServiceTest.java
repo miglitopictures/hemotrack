@@ -411,4 +411,88 @@ class RequisicaoServiceTest {
         assertThat(erro).isInstanceOf(AccessDeniedException.class);
         verify(repository, never()).save(any());
     }
+
+    // CONFERIR ACESSO //
+    // interface publica para a Expedicao (#17): rota, bolsas e monitoramento sao das duas partes
+    // (hospital dono e hemocentro que aceitou); enviar e do hemocentro; receber e do hospital.
+    // mesma ordem das outras operacoes: primeiro "pode ver?" (404), depois "pode fazer?" (403).
+
+    @Test
+    void conferirAcesso_hospitalDono_passa() {
+        instituicaoE(HOSPITAL, TipoInstituicao.HOSPITAL);
+        when(repository.findById(1L)).thenReturn(Optional.of(requisicaoAberta()));
+
+        Throwable erro = catchThrowable(() -> service.conferirAcesso(1L, HOSPITAL));
+
+        assertThat(erro).isNull();
+    }
+
+    @Test
+    void conferirAcesso_outroHospital_lanca404() {
+        instituicaoE(OUTRO_HOSPITAL, TipoInstituicao.HOSPITAL);
+        when(repository.findById(1L)).thenReturn(Optional.of(requisicaoAberta()));
+
+        Throwable erro = catchThrowable(() -> service.conferirAcesso(1L, OUTRO_HOSPITAL));
+
+        assertThat(erro).isInstanceOf(NaoEncontradoException.class);
+    }
+
+    @Test
+    void conferirAcesso_requisicaoInexistente_lanca404() {
+        instituicaoE(HOSPITAL, TipoInstituicao.HOSPITAL);
+        when(repository.findById(1L)).thenReturn(Optional.empty());
+
+        Throwable erro = catchThrowable(() -> service.conferirAcesso(1L, HOSPITAL));
+
+        assertThat(erro).isInstanceOf(NaoEncontradoException.class);
+    }
+
+    // enviar: so o hemocentro que aceitou
+    @Test
+    void conferirAcesso_hemocentroQueAceitouOndeExigeHemocentro_passa() {
+        instituicaoE(HEMOCENTRO, TipoInstituicao.HEMOCENTRO);
+        Requisicao alocada = RequisicaoDeTeste.levarPara(requisicaoAberta(), StatusRequisicao.ALOCADA, 7L);
+        when(repository.findById(1L)).thenReturn(Optional.of(alocada));
+
+        Throwable erro = catchThrowable(() -> service.conferirAcesso(1L, HEMOCENTRO, TipoInstituicao.HEMOCENTRO));
+
+        assertThat(erro).isNull();
+    }
+
+    @Test
+    void conferirAcesso_hospitalDonoOndeExigeHemocentro_lanca403() {
+        instituicaoE(HOSPITAL, TipoInstituicao.HOSPITAL);
+        Requisicao alocada = RequisicaoDeTeste.levarPara(requisicaoAberta(), StatusRequisicao.ALOCADA, 7L);
+        when(repository.findById(1L)).thenReturn(Optional.of(alocada));
+
+        Throwable erro = catchThrowable(() -> service.conferirAcesso(1L, HOSPITAL, TipoInstituicao.HEMOCENTRO));
+
+        assertThat(erro).isInstanceOf(AccessDeniedException.class);
+    }
+
+    // receber: so o hospital dono
+    @Test
+    void conferirAcesso_hemocentroQueAceitouOndeExigeHospital_lanca403() {
+        instituicaoE(HEMOCENTRO, TipoInstituicao.HEMOCENTRO);
+        Requisicao emTransito = RequisicaoDeTeste.levarPara(requisicaoAberta(), StatusRequisicao.EM_TRANSITO, 7L);
+        when(repository.findById(1L)).thenReturn(Optional.of(emTransito));
+
+        Throwable erro = catchThrowable(() -> service.conferirAcesso(1L, HEMOCENTRO, TipoInstituicao.HOSPITAL));
+
+        assertThat(erro).isInstanceOf(AccessDeniedException.class);
+    }
+
+    // outro hemocentro nem sabe que a requisicao alocada existe
+    @Test
+    void conferirAcesso_outroHemocentro_lanca404() {
+        UsuarioAutenticado outroHemocentro = new UsuarioAutenticado(4L, 8L, Papel.OPERADOR);
+        instituicaoE(outroHemocentro, TipoInstituicao.HEMOCENTRO);
+        Requisicao alocada = RequisicaoDeTeste.levarPara(requisicaoAberta(), StatusRequisicao.ALOCADA, 7L);
+        when(repository.findById(1L)).thenReturn(Optional.of(alocada));
+
+        Throwable erro = catchThrowable(
+            () -> service.conferirAcesso(1L, outroHemocentro, TipoInstituicao.HEMOCENTRO));
+
+        assertThat(erro).isInstanceOf(NaoEncontradoException.class);
+    }
 }

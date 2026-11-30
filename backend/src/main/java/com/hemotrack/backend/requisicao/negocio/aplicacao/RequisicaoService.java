@@ -96,6 +96,19 @@ public class RequisicaoService {
     }
 
     // ---------- interface publica para os outros contextos (Expedicao, Indicadores) ----------
+
+    // #17: a Expedicao confere quem chama antes de agir. Rota, bolsas e monitoramento sao das
+    // duas partes (hospital dono e hemocentro que aceitou): 404 para quem nao pode ver a requisicao.
+    public void conferirAcesso(Long id, UsuarioAutenticado usuario) {
+        buscarVisivel(id, usuario, tipoDe(usuario));
+    }
+
+    // enviar e do hemocentro; receber e do hospital: 404 para quem nao ve, 403 para a outra parte
+    public void conferirAcesso(Long id, UsuarioAutenticado usuario, TipoInstituicao exigido) {
+        TipoInstituicao tipo = tipoDe(usuario);
+        buscarVisivel(id, usuario, tipo);
+        exigirTipo(tipo, exigido, "Esta ação é só do " + exigido.name().toLowerCase() + ".");
+    }
     // leituras sem a telemetria de consulta: a metrica hemotrack.requisicoes.consulta mede so a API de requisicoes.
 
     public Requisicao carregar(Long id) {
