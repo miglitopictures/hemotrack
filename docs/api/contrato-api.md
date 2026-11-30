@@ -67,23 +67,27 @@ Todos os endpoints do nossa API. O detalhamento de cada rota (body, exemplos, ca
 
 ### `/requisicoes`
 
+> **Autorização por instituição (#17).** A instituição de quem chama vem sempre do token, nunca de parâmetro da URL ou do corpo.
+> `HOSPITAL` vê e mexe só nas próprias requisições. `HEMOCENTRO` vê as `ABERTA` (para analisar) e as que ele mesmo aceitou ou recusou.
+> Requisição que a instituição não pode ver responde `404` (não revela que o id existe). Ação da outra parte (hospital aceitando, hemocentro confirmando recebimento) responde `403`.
+
 | Método | Rota | Descrição | Auth | Body | Response | Status |
 |---|---|---|---|---|---|---|
-| GET | `/requisicoes` | Listar `Requisicoes`. `HOSPITAL` vê as próprias; `HEMOCENTRO` vê as pendentes e as que aceitou. Aceita `?status&prioridade&page&size`. | Membro de `HOSPITAL`, Membro de `HEMOCENTRO` | — | `[{Requisicao}]` | 200, 403 |
-| POST | `/requisicoes` | Criar nova `Requisicao`. `status = ABERTA`. | Membro de `HOSPITAL` | `{RequisicaoRequest}` | `{Requisicao}` | 201, 400, 403 |
-| GET | `/requisicoes/{id}` | Retorna dados da `Requisicao` especificada. | Membro do `HOSPITAL` dono, Membro de `HEMOCENTRO` | — | `{Requisicao}` | 200, 403, 404 |
+| GET | `/requisicoes` | Listar `Requisicoes`. `HOSPITAL` vê as próprias; `HEMOCENTRO` vê as pendentes e as que aceitou ou recusou. O filtro vem do token (`?hospitalId` não é lido). Aceita `?status&prioridade&page&size`. | Membro de `HOSPITAL`, Membro de `HEMOCENTRO` | — | `[{Requisicao}]` | 200, 403 |
+| POST | `/requisicoes` | Criar nova `Requisicao`. `status = ABERTA`. `403` se quem chama não é hospital ou se o `hospitalId` do corpo não é o do token. | Membro de `HOSPITAL` | `{RequisicaoRequest}` | `{Requisicao}` | 201, 400, 403 |
+| GET | `/requisicoes/{id}` | Retorna dados da `Requisicao` especificada. `404` se a instituição do token não pode vê-la. | Membro do `HOSPITAL` dono, Membro de `HEMOCENTRO` (abertas e as que decidiu) | — | `{Requisicao}` | 200, 403, 404 |
 | PUT | `/requisicoes/{id}` | Atualizar dados da `Requisicao`. `409` se `status != ABERTA`. | Membro do `HOSPITAL` dono | `{prioridade, observacoes}` | `{Requisicao}` | 200, 400, 403, 404, 409 |
-| DELETE | `/requisicoes/{id}` | Deletar uma `Requisicao` do sistema. | `ADMIN_SISTEMA` | — | — | 204, 403, 404, 409 |
+| DELETE | `/requisicoes/{id}` | Deletar uma `Requisicao` do sistema. | Membro do `HOSPITAL` dono | — | — | 204, 403, 404, 409 |
 | PATCH | `/requisicoes/{id}/cancelar` | Cancela a requisição. `status = CANCELADA`. `409` se já `EM_TRANSITO` ou `ATENDIDA`. | Membro do `HOSPITAL` dono | — | `{Requisicao}` | 200, 403, 404, 409 |
-| POST | `/requisicoes/{id}/aceitar` | Aceita a requisição. `status = ACEITA` e define `hemocentroId`. Só aceita se a soma das bolsas compatíveis do hemocentro cobre o volume pedido (#65). `409` se não estiver `ABERTA`; `422` sem estoque compatível suficiente. | Membro de `HEMOCENTRO` | `?hemocentroId` | `{Requisicao}` | 200, 403, 404, 409, 422 |
-| POST | `/requisicoes/{id}/recusar` | Recusa a requisição. `status = RECUSADA`. | Membro de `HEMOCENTRO` | `{motivoRecusa}` | `{Requisicao}` | 200, 400, 403, 404, 409 |
-| GET | `/requisicoes/{id}/compativeis` | Hemocomponentes do hemocentro que servem para a requisição: mesmo tipo, `DISPONIVEL`, não vencidos e compatíveis em ABO/Rh, ordenados por validade (FEFO). `ABERTA`: usa o `?hemocentroId` informado (obrigatório, `400` sem ele), para o hemocentro ver o estoque antes de aceitar (#65). `ACEITA`: usa o hemocentro que aceitou. `409` em qualquer outro status. | Membro do `HEMOCENTRO` | `?hemocentroId` | `[{Hemocomponente}]` | 200, 400, 403, 404, 409 |
+| POST | `/requisicoes/{id}/aceitar` | Aceita a requisição. `status = ACEITA` e define `hemocentroId`. Só aceita se a soma das bolsas compatíveis do hemocentro cobre o volume pedido (#65). `409` se não estiver `ABERTA`; `422` sem estoque compatível suficiente. O hemocentro é o do token (#17). | Membro de `HEMOCENTRO` | — | `{Requisicao}` | 200, 403, 404, 409, 422 |
+| POST | `/requisicoes/{id}/recusar` | Recusa a requisição. `status = RECUSADA` e grava o `hemocentroId` de quem recusou (#17). | Membro de `HEMOCENTRO` | `{motivoRecusa}` | `{Requisicao}` | 200, 400, 403, 404, 409 |
+| GET | `/requisicoes/{id}/compativeis` | Hemocomponentes do hemocentro que servem para a requisição: mesmo tipo, `DISPONIVEL`, não vencidos e compatíveis em ABO/Rh, ordenados por validade (FEFO). O estoque é o do hemocentro do token (#17). `ABERTA`: para ver o estoque antes de aceitar (#65). `ACEITA`: só o hemocentro que aceitou. `409` em qualquer outro status. | Membro de `HEMOCENTRO` | — | `[{Hemocomponente}]` | 200, 403, 404, 409 |
 | PATCH | `/requisicoes/{id}/alocar` | Aloca `Hemocomponentes` do próprio estoque. `status = ALOCADA`; hemocomponentes vão para `RESERVADO`. | Membro do `HEMOCENTRO` dono | `{hemocomponenteIds}` | `{Requisicao}` | 200, 400, 403, 404, 409 |
-| GET | `/requisicoes/{id}/rota` | Planeja a distribuição (HU07): origem = hemocentro da requisição, destino = hospital, rota de menor distância no mapa fixo de municípios (Dijkstra). `409` se a requisição não estiver `ALOCADA`. | Membro de instituição aprovada | — | `{RotaResponse}` | 200, 403, 404, 409, 422 |
+| GET | `/requisicoes/{id}/rota` | Planeja a distribuição (HU07): origem = hemocentro da requisição, destino = hospital, rota de menor distância no mapa fixo de municípios (Dijkstra). `409` se a requisição não estiver `ALOCADA`. | Membro do `HOSPITAL` dono, Membro do `HEMOCENTRO` que aceitou | — | `{RotaResponse}` | 200, 403, 404, 409, 422 |
 | PATCH | `/requisicoes/{id}/enviar` | Despacha o lote. `status = EM_TRANSITO`, grava `dataEnvio` e marca os hemocomponentes como `emTransito`. `409` se não estiver `ALOCADA`. | Membro do `HEMOCENTRO` dono | — | `{Requisicao}` | 200, 403, 404, 409 |
 | PATCH | `/requisicoes/{id}/receber` | Confirma recebimento. `status = ATENDIDA`, grava `dataEntrega` e transfere os `Hemocomponentes` para o estoque do `HOSPITAL`. | Membro do `HOSPITAL` dono | — | `{Requisicao}` | 200, 403, 404, 409 |
-| GET | `/requisicoes/{id}/monitoramento` | Monitora o transporte (HU08): status, localização e temperatura simuladas, com alerta fora da faixa. `409` se não estiver `EM_TRANSITO`. | Membro de instituição aprovada | — | `{MonitoramentoResponse}` | 200, 403, 404, 409 |
-| GET | `/requisicoes/{id}/bolsas` | Hemocomponentes reservados para a requisição (o lote), em qualquer etapa. | Membro de instituição aprovada | — | `[{Hemocomponente}]` | 200, 403, 404 |
+| GET | `/requisicoes/{id}/monitoramento` | Monitora o transporte (HU08): status, localização e temperatura simuladas, com alerta fora da faixa. `409` se não estiver `EM_TRANSITO`. | Membro do `HOSPITAL` dono, Membro do `HEMOCENTRO` que aceitou | — | `{MonitoramentoResponse}` | 200, 403, 404, 409 |
+| GET | `/requisicoes/{id}/bolsas` | Hemocomponentes reservados para a requisição (o lote), em qualquer etapa. | Membro do `HOSPITAL` dono, Membro do `HEMOCENTRO` que aceitou | — | `[{Hemocomponente}]` | 200, 403, 404 |
 
 ### `/indicadores`
 
@@ -704,7 +708,8 @@ Rastreio: toda mudança de status e de instituição, em ordem cronológica.
 Ciclo de vida da requisição (HU03 a HU08). Só esta família muda `StatusRequisicao`.
 
 ### **GET** `/requisicoes`
-Lista requisições. `HOSPITAL` vê as próprias; `HEMOCENTRO` vê as pendentes e as que aceitou (HU04, HU05).
+Lista requisições. `HOSPITAL` vê as próprias; `HEMOCENTRO` vê as pendentes e as que aceitou ou recusou (HU04, HU05).
+O filtro vem do token (#17): não existe parâmetro para ver as de outra instituição.
 
 **@caller** `MEMBRO` de `HOSPITAL` · `MEMBRO` de `HEMOCENTRO`
 #### `query`
@@ -752,17 +757,18 @@ Cria a requisição. Nasce `ABERTA` — o "Pendente" do HU03.
 #### `400` - HttpStatus.BAD_REQUEST
 `itens` vazio, `quantidade < 1` ou campo obrigatório faltando (HU03, cenário 2)
 
-> `hospitalId` vem do JWT. `id` e `status` no body são ignorados.
+> O `hospitalId` do body precisa ser o da instituição do token; outro valor responde `403` (#17). `id` e `status` no body são ignorados.
 
 ---
 
 ### **GET** `/requisicoes/{id}`
 Detalhe da requisição (HU04, cenário 2).
 
-**@caller** `MEMBRO` do `HOSPITAL` dono · `MEMBRO` de `HEMOCENTRO`
+**@caller** `MEMBRO` do `HOSPITAL` dono · `MEMBRO` de `HEMOCENTRO` (abertas e as que decidiu)
 #### `200` - HttpStatus.OK
 **@retorna** `Requisicao`
 #### `404` - HttpStatus.NOT_FOUND
+também quando a instituição do token não pode ver a requisição (#17)
 
 ---
 
@@ -786,18 +792,21 @@ Atualiza a requisição. Só `prioridade` e `observacoes`.
 
 ---
 
-### **POST** `/requisicoes/{id}/aceitar?hemocentroId={id}`
+### **POST** `/requisicoes/{id}/aceitar`
 Hemocentro assume a requisição: `status = ACEITA` e grava `hemocentroId` (HU05, cenário 2).
 Só aceita se o hemocentro "possui condições de atendê-la": a soma do volume das bolsas compatíveis
 (mesmo filtro de `/compativeis`) precisa cobrir o volume pedido (#65). O aceite não reserva bolsas;
-a reserva é feita no `/alocar` (HU06).
+a reserva é feita no `/alocar` (HU06). O hemocentro que aceita é o do token (#17).
 
 **@caller** `MEMBRO` de `HEMOCENTRO`
 #### `200` - HttpStatus.OK
 **@retorna** `Requisicao` com `status = ACEITA` e `hemocentroId` preenchido
+#### `403` - HttpStatus.FORBIDDEN
+quem chama não é hemocentro
 #### `404` - HttpStatus.NOT_FOUND
+inclui a requisição já aceita ou recusada por outro hemocentro (#17)
 #### `409` - HttpStatus.CONFLICT
-`status != ABERTA` — inclui o caso de já ter sido aceita por outro hemocentro. O status é conferido antes do estoque.
+`status != ABERTA`. O status é conferido antes do estoque.
 #### `422` - Unprocessable Entity
 `type: .../estoque-insuficiente` — o estoque compatível não cobre o volume pedido. A requisição continua `ABERTA` e pode ser recusada.
 
@@ -957,7 +966,7 @@ já `EM_TRANSITO`, `ATENDIDA`, `RECUSADA` ou `CANCELADA`
 ### **DELETE** `/requisicoes/{id}`
 Remove a requisição do sistema. Não é caminho de cancelamento.
 
-**@caller** `ADMIN_SISTEMA`
+**@caller** `MEMBRO` do `HOSPITAL` dono (#17)
 #### `204` - HttpStatus.NO_CONTENT
 #### `404` - HttpStatus.NOT_FOUND
 #### `409` - HttpStatus.CONFLICT
