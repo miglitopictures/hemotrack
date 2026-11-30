@@ -79,48 +79,6 @@ class RequisicaoServiceTest {
     ... parese simples o suficiente
     */
 
-    // ACEITAR // 
-    // regra: so requisicao ABERTA pode ser aceita; guarda qual hemocentro aceitou.
-
-    @Test 
-    void aceitar_requisicaoAberta_mudaParaAceitaEGuardaHemocentroId() {
-        // preparar
-        Requisicao requisicao = requisicaoAberta();
-        // aceitar() comeca pelo buscarPorId: sem esse stub, o service lancaria 404 antes da regra
-        when(repository.findById(1L)).thenReturn(Optional.of(requisicao));
-        // o save do mock devolve null por padrao; aqui ele devolve o proprio objeto recebido (como o save real)
-        when(repository.save(any(Requisicao.class))).thenAnswer(inv -> inv.getArgument(0));
-        
-        // executar
-        Requisicao resultado = service.aceitar(1L, 99L); // (id da requisicao, id do hemocentro)
-
-        // verificar
-        assertThat(resultado.getStatus()).isEqualTo(StatusRequisicao.ACEITA);
-        assertThat(resultado.getHemocentroId()).isEqualTo(99L);
-        // sem esse verify, um service que esquecesse o save passaria (o objeto em memoria estaria certo)
-        verify(repository).save(requisicao);
-    }
-    
-    @Test 
-    void aceitar_requisicaoNaoAberta_lancaConflitoENaoSalva() {
-        
-        // preparar
-        Requisicao requisicao = requisicaoAberta();
-        RequisicaoDeTeste.levarPara(requisicao, StatusRequisicao.ACEITA, 7L); // cenario proibido: ja foi aceita
-        when(repository.findById(1L)).thenReturn(Optional.of(requisicao));
-        // sem stub de save: o service lanca antes (stub sem uso faria o modo estrito falhar)
-
-        // executar
-        // catchThrowable so executa e captura a excecao; quem verifica e o bloco abaixo
-        Throwable erro = catchThrowable(() -> service.aceitar(1L,99L));
-
-        // verificar
-        assertThat(erro).isInstanceOf(ConflitoException.class).hasMessage("Requisição não está aberta");
-
-
-        verify(repository, never()).save(any()); // lancar o erro nao basta: nada pode ter sido persistido
-    }
-
     // BUSCAR POR ID //
 
     @Test 

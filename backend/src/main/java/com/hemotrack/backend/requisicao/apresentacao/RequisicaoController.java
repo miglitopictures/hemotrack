@@ -59,10 +59,10 @@ public class RequisicaoController {
         return RequisicaoResponse.de(service.alterarPrioridade(id, corpo.prioridade()));
     }
 
-    // aceitar uma requisicao {id}
+    // aceitar uma requisicao {id}: so se o hemocentro tem estoque compativel (HU05, #65)
     @PostMapping("/{id}/aceitar")
     RequisicaoResponse aceitarRequisicao(@PathVariable Long id, @RequestParam Long hemocentroId) {
-        return RequisicaoResponse.de(service.aceitar(id, hemocentroId));
+        return RequisicaoResponse.de(selecaoService.aceitar(id, hemocentroId));
     }
 
     // recusar uma requisicao {id}
@@ -72,10 +72,12 @@ public class RequisicaoController {
     }
 
 
-    // HU06: bolsas compativeis para uma requisicao aceita, validade mais proxima primeiro
+    // HU05/HU06: bolsas compativeis, validade mais proxima primeiro.
+    // ABERTA exige ?hemocentroId (quem esta analisando); ACEITA usa o hemocentro que aceitou.
     @GetMapping("/{id}/compativeis")
-    List<BolsaDoEstoque> listarCompativeis(@PathVariable Long id) {
-        return selecaoService.listarCompativeis(id);
+    List<BolsaDoEstoque> listarCompativeis(@PathVariable Long id,
+                                           @RequestParam(required = false) Long hemocentroId) {
+        return selecaoService.listarCompativeis(id, hemocentroId);
     }
 
     // HU06: reserva as bolsas escolhidas e marca a requisicao como ALOCADA

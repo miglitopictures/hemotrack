@@ -160,8 +160,8 @@ class HistoriasAceitacaoTest {
 
         // E nao pode ser usada em uma nova requisicao (nao aparece entre as compativeis)
         long requisicaoId = criarRequisicao(hospital);
-        post("/requisicoes/" + requisicaoId + "/aceitar?hemocentroId=" + hemocentro.id(), null, hemocentro.token());
-        HttpResponse<String> compativeis = get("/requisicoes/" + requisicaoId + "/compativeis", hemocentro.token());
+        HttpResponse<String> compativeis = get("/requisicoes/" + requisicaoId + "/compativeis?hemocentroId="
+                                               + hemocentro.id(), hemocentro.token());
         assertThat(compativeis.statusCode()).isEqualTo(200);
         assertThat(compativeis.body()).doesNotContain("\"id\":" + vencidaId + ",");
     }
@@ -233,6 +233,9 @@ class HistoriasAceitacaoTest {
         Instituicao hemocentro = instituicaoAprovada("HEMOCENTRO");
         long requisicaoId = criarRequisicao(hospital);
 
+        // E o hemocentro possui condicoes de atende-la (HU05, cenario 2)
+        bolsaNoEstoque(hemocentro.id());
+
         // Quando o hemocentro aceita a requisicao
         HttpResponse<String> aceite = post("/requisicoes/" + requisicaoId + "/aceitar?hemocentroId=" + hemocentro.id(),
                                            null, hemocentro.token());
@@ -244,6 +247,37 @@ class HistoriasAceitacaoTest {
         // E o hospital acompanha a mudanca de status (HU04)
         HttpResponse<String> consulta = get("/requisicoes/" + requisicaoId, hospital.token());
         assertThat(consulta.body()).contains("\"status\":\"ACEITA\"");
+    }
+
+    // #65: o hemocentro ve o estoque compativel ainda com a requisicao ABERTA
+    @Test
+    void hu05_hemocentroVeCompativeisAntesDeAceitar() throws Exception {
+        Instituicao hospital = instituicaoAprovada("HOSPITAL");
+        Instituicao hemocentro = instituicaoAprovada("HEMOCENTRO");
+        long bolsaId = bolsaNoEstoque(hemocentro.id());
+        long requisicaoId = criarRequisicao(hospital);
+
+        HttpResponse<String> compativeis = get("/requisicoes/" + requisicaoId + "/compativeis?hemocentroId="
+                                               + hemocentro.id(), hemocentro.token());
+
+        assertThat(compativeis.statusCode()).isEqualTo(200);
+        assertThat(compativeis.body()).contains("\"id\":" + bolsaId + ",");
+    }
+
+    // #65: sem estoque compativel o aceite e bloqueado e a requisicao segue ABERTA (pode ser recusada)
+    @Test
+    void hu05_semEstoqueCompativel_aceiteBloqueadoERequisicaoContinuaAberta() throws Exception {
+        Instituicao hospital = instituicaoAprovada("HOSPITAL");
+        Instituicao hemocentro = instituicaoAprovada("HEMOCENTRO");
+        long requisicaoId = criarRequisicao(hospital);
+
+        HttpResponse<String> aceite = post("/requisicoes/" + requisicaoId + "/aceitar?hemocentroId=" + hemocentro.id(),
+                                           null, hemocentro.token());
+
+        assertThat(aceite.statusCode()).isEqualTo(422);
+        assertThat(aceite.body()).contains("estoque-insuficiente");
+        HttpResponse<String> consulta = get("/requisicoes/" + requisicaoId, hospital.token());
+        assertThat(consulta.body()).contains("\"status\":\"ABERTA\"");
     }
 
     @Test
@@ -281,11 +315,12 @@ class HistoriasAceitacaoTest {
 
         // E uma requisicao aceita pelo hemocentro, com as bolsas ja selecionadas (ALOCADA)
         long requisicaoId = criarRequisicao(hospital);
+        long bolsaId = bolsaNoEstoque(hemocentro.id());
+
         HttpResponse<String> aceite = post("/requisicoes/" + requisicaoId + "/aceitar?hemocentroId=" + hemocentro.id(),
                                            null, hemocentro.token());
         assertThat(aceite.statusCode()).isEqualTo(200);
 
-        long bolsaId = bolsaNoEstoque(hemocentro.id());
         HttpResponse<String> alocacao = patch("/requisicoes/" + requisicaoId + "/alocar",
                                               "{\"hemocomponenteIds\":[" + bolsaId + "]}", hemocentro.token());
         assertThat(alocacao.statusCode()).isEqualTo(200);
@@ -481,12 +516,12 @@ class HistoriasAceitacaoTest {
     // requisicao aceita pelo hemocentro e com uma bolsa compativel ja alocada (status ALOCADA)
     private long requisicaoAlocada(Instituicao hospital, Instituicao hemocentro) throws Exception {
         long requisicaoId = criarRequisicao(hospital);
+        long bolsaId = bolsaNoEstoque(hemocentro.id());
 
         HttpResponse<String> aceite = post("/requisicoes/" + requisicaoId + "/aceitar?hemocentroId=" + hemocentro.id(),
                                            null, hemocentro.token());
         assertThat(aceite.statusCode()).isEqualTo(200);
 
-        long bolsaId = bolsaNoEstoque(hemocentro.id());
         HttpResponse<String> alocacao = patch("/requisicoes/" + requisicaoId + "/alocar",
                                               "{\"hemocomponenteIds\":[" + bolsaId + "]}", hemocentro.token());
         assertThat(alocacao.statusCode()).isEqualTo(200);
