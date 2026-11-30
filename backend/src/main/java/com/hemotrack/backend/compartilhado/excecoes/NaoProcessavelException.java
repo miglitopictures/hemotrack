@@ -26,4 +26,11 @@ public class NaoProcessavelException extends RuntimeException {
         return new NaoProcessavelException("municipio-fora-do-mapa", "Município fora do mapa",
             "Município fora do mapa de distribuição: " + municipio + " (" + razaoSocial + ")");
     }
+
+    // #65: o hemocentro nao tem bolsas compativeis que somem o volume pedido
+    public static NaoProcessavelException estoqueInsuficiente(double disponivelMl, double pedidoMl) {
+        return new NaoProcessavelException("estoque-insuficiente", "Estoque insuficiente",
+            "Estoque compatível insuficiente: " + disponivelMl + " ml disponíveis para "
+            + pedidoMl + " ml pedidos");
+    }
 }

@@ -206,7 +206,8 @@ public class SeedDadosSinteticos implements ApplicationRunner {
 
     private Requisicao requisicaoAceita(Instituicao hospital, Instituicao hemocentro) {
         Requisicao r = requisicaoAberta(hospital);
-        r.aceitar(hemocentro.getId());
+        // dado sintetico: o seed monta o cenario direto, sem consultar o estoque
+        r.aceitar(hemocentro.getId(), r.pedido().volume());
         return requisicoes.save(r);
     }
 

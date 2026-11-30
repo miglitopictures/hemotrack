@@ -16,6 +16,7 @@ import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.RegraVioladaException;
+import com.hemotrack.backend.compartilhado.excecoes.NaoProcessavelException;
 
 // Agregado Requisicao: teste de unidade puro (sem Spring, sem banco, sem mock).
 // A raiz e o unico ponto de alteracao: cada metodo confere as invariantes antes de mudar o estado.
@@ -34,7 +35,7 @@ class RequisicaoTest {
 
     private Requisicao requisicaoAceita() {
         Requisicao requisicao = novaRequisicao();
-        requisicao.aceitar(HEMOCENTRO);
+        requisicao.aceitar(HEMOCENTRO, new Volume(300));
         return requisicao;
     }
 
@@ -77,23 +78,55 @@ class RequisicaoTest {
             .hasMessage("Hospital é obrigatório");
     }
 
-    // ---------- aceitar (I2) ----------
+    // ---------- aceitar (I2, I8) ----------
+    // I8: so aceita se o volume das bolsas compativeis disponiveis no hemocentro cobre o pedido (#65)
 
     @Test
-    void aceitar_requisicaoAberta_ficaAceitaPeloHemocentro() {
+    void aceitar_estoqueCobrePedido_ficaAceitaPeloHemocentro() {
         Requisicao requisicao = novaRequisicao();
 
-        requisicao.aceitar(HEMOCENTRO);
+        requisicao.aceitar(HEMOCENTRO, new Volume(450));
 
         assertThat(requisicao.getStatus()).isEqualTo(StatusRequisicao.ACEITA);
         assertThat(requisicao.getHemocentroId()).isEqualTo(HEMOCENTRO);
     }
 
     @Test
-    void aceitar_requisicaoJaAceita_conflitoENaoTrocaOHemocentro() {
+    void aceitar_estoqueIgualAoPedido_aceita() {
+        Requisicao requisicao = novaRequisicao();
+
+        requisicao.aceitar(HEMOCENTRO, new Volume(300));
+
+        assertThat(requisicao.getStatus()).isEqualTo(StatusRequisicao.ACEITA);
+    }
+
+    @Test
+    void aceitar_estoqueMenorQuePedido_bloqueiaEContinuaAbertaSemHemocentro() {
+        Requisicao requisicao = novaRequisicao();
+
+        assertThatThrownBy(() -> requisicao.aceitar(HEMOCENTRO, new Volume(299)))
+            .isInstanceOf(NaoProcessavelException.class)
+            .hasMessageContaining("Estoque compatível insuficiente");
+        assertThat(requisicao.getStatus()).isEqualTo(StatusRequisicao.ABERTA);
+        assertThat(requisicao.getHemocentroId()).isNull();
+    }
+
+    @Test
+    void aceitar_semNenhumEstoque_bloqueia() {
+        Requisicao requisicao = novaRequisicao();
+
+        // Volume nao aceita zero (I1): "sem estoque" chega como null
+        assertThatThrownBy(() -> requisicao.aceitar(HEMOCENTRO, null))
+            .isInstanceOf(NaoProcessavelException.class);
+        assertThat(requisicao.getStatus()).isEqualTo(StatusRequisicao.ABERTA);
+    }
+
+    @Test
+    void aceitar_requisicaoJaAceita_conflitoMesmoComEstoqueENaoTrocaOHemocentro() {
         Requisicao requisicao = requisicaoAceita();
 
-        assertThatThrownBy(() -> requisicao.aceitar(99L))
+        // o status e conferido antes do estoque: continua 409, como antes do #65
+        assertThatThrownBy(() -> requisicao.aceitar(99L, new Volume(1000)))
             .isInstanceOf(ConflitoException.class)
             .hasMessage("Requisição não está aberta");
         assertThat(requisicao.getHemocentroId()).isEqualTo(HEMOCENTRO);

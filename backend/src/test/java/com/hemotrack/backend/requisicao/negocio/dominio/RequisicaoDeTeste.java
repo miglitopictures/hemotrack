@@ -62,7 +62,7 @@ public final class RequisicaoDeTeste {
             return requisicao;
         }
 
-        requisicao.aceitar(hemocentroId);
+        requisicao.aceitar(hemocentroId, requisicao.pedido().volume());
         if (status == StatusRequisicao.ACEITA) {
             return requisicao;
         }

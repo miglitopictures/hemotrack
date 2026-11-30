@@ -46,7 +46,8 @@ public class RequisicaoService {
     // I2 fica na raiz: ABERTA -> ACEITA
     public Requisicao aceitar(Long id, Long hemocentroId) {
         Requisicao requisicao = buscarPorId(id);
-        requisicao.aceitar(hemocentroId);
+        // TEMPORARIO: no passo 2 o aceite vai para o SelecaoService, com o volume real do estoque (#65)
+        requisicao.aceitar(hemocentroId, requisicao.pedido().volume());
         return repository.save(requisicao);
     }
 
