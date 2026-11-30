@@ -43,10 +43,10 @@ public class RequisicaoService {
         return repository.save(requisicao);
     }
 
-    // I2 e I3 ficam na raiz: ABERTA -> RECUSADA, sempre com motivo
-    public Requisicao recusar(String motivoRecusa, Long id) {
+    // I2 e I3 ficam na raiz: ABERTA -> RECUSADA, sempre com motivo; guarda quem recusou (#17)
+    public Requisicao recusar(String motivoRecusa, Long id, Long hemocentroId) {
         Requisicao requisicao = buscarPorId(id);
-        requisicao.recusar(motivoRecusa);
+        requisicao.recusar(hemocentroId, motivoRecusa);
         return repository.save(requisicao);
     }
 

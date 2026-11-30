@@ -54,7 +54,7 @@ public final class RequisicaoDeTeste {
             return requisicao;
         }
         if (status == StatusRequisicao.RECUSADA) {
-            requisicao.recusar("Estoque insuficiente");
+            requisicao.recusar(hemocentroId, "Estoque insuficiente");
             return requisicao;
         }
         if (status == StatusRequisicao.CANCELADA) {

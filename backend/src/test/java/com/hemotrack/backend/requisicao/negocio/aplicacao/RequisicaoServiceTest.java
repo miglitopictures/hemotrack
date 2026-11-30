@@ -123,11 +123,12 @@ class RequisicaoServiceTest {
         when(repository.save(any(Requisicao.class))).thenAnswer(inv -> inv.getArgument(0));
         
         // executar
-        Requisicao resultado = service.recusar(motivo, 1L);
+        Requisicao resultado = service.recusar(motivo, 1L, 7L);
 
         // verificar
         assertThat(resultado.getStatus()).isEqualTo(StatusRequisicao.RECUSADA);
         assertThat(resultado.getMotivoRecusa()).isEqualTo(motivo);
+        assertThat(resultado.getHemocentroId()).isEqualTo(7L);
         verify(repository).save(requisicao);
     }
 
@@ -145,7 +146,7 @@ class RequisicaoServiceTest {
 
         // executar
         // aqui estamos usando 'motivo', parametro do teste que sera, nesse caso, "", "   " e null.
-        Throwable erro = catchThrowable(() -> service.recusar(motivo, 1L));
+        Throwable erro = catchThrowable(() -> service.recusar(motivo, 1L, 7L));
         
         // verificar
         assertThat(erro).isInstanceOf(RegraVioladaException.class).hasMessage("Motivo da recusa é obrigatório");
@@ -162,7 +163,7 @@ class RequisicaoServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.of(requisicao));
         
         // executar
-        Throwable erro = catchThrowable(() -> service.recusar("", 1L)); // motivo vazio de proposito
+        Throwable erro = catchThrowable(() -> service.recusar("", 1L, 7L)); // motivo vazio de proposito
         
         // verificar
         assertThat(erro).isInstanceOf(ConflitoException.class).hasMessage("Requisição não está aberta");

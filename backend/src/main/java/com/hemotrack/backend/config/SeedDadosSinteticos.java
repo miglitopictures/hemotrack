@@ -157,7 +157,7 @@ public class SeedDadosSinteticos implements ApplicationRunner {
         String[] motivos = { "Sem estoque compativel para o volume solicitado.", "Tipo sanguineo indisponivel no momento." };
         for (int i = 0; i < 2; i++) {
             Requisicao r = requisicaoAberta(hospitais.get(sequencia++ % 3));
-            r.recusar(motivos[i]);
+            r.recusar(hemocentros.get(i % 2).getId(), motivos[i]);
             requisicoes.save(r);
         }
 

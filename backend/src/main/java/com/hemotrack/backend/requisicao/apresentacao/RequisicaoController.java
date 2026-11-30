@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.hemotrack.backend.estoque.negocio.aplicacao.BolsaDoEstoque;
 import com.hemotrack.backend.requisicao.negocio.aplicacao.RequisicaoService;
 import com.hemotrack.backend.requisicao.negocio.aplicacao.SelecaoService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.hemotrack.backend.acesso.negocio.dominio.UsuarioAutenticado;
 
 import jakarta.validation.Valid;
 
@@ -65,10 +67,11 @@ public class RequisicaoController {
         return RequisicaoResponse.de(selecaoService.aceitar(id, hemocentroId));
     }
 
-    // recusar uma requisicao {id}
+    // recusar uma requisicao {id}: quem recusa e a instituicao do token (#17)
     @PostMapping("/{id}/recusar")
-    RequisicaoResponse recusarRequisicao(@RequestBody RecusaRequest body, @PathVariable Long id) {
-        return RequisicaoResponse.de(service.recusar(body.getMotivoRecusa(), id));
+    RequisicaoResponse recusarRequisicao(@AuthenticationPrincipal UsuarioAutenticado autenticado,
+                                         @RequestBody RecusaRequest body, @PathVariable Long id) {
+        return RequisicaoResponse.de(service.recusar(body.getMotivoRecusa(), id, autenticado.instituicaoId()));
     }
 
 
