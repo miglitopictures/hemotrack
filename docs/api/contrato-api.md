@@ -75,9 +75,9 @@ Todos os endpoints do nossa API. O detalhamento de cada rota (body, exemplos, ca
 | PUT | `/requisicoes/{id}` | Atualizar dados da `Requisicao`. `409` se `status != ABERTA`. | Membro do `HOSPITAL` dono | `{prioridade, observacoes}` | `{Requisicao}` | 200, 400, 403, 404, 409 |
 | DELETE | `/requisicoes/{id}` | Deletar uma `Requisicao` do sistema. | `ADMIN_SISTEMA` | — | — | 204, 403, 404, 409 |
 | PATCH | `/requisicoes/{id}/cancelar` | Cancela a requisição. `status = CANCELADA`. `409` se já `EM_TRANSITO` ou `ATENDIDA`. | Membro do `HOSPITAL` dono | — | `{Requisicao}` | 200, 403, 404, 409 |
-| POST | `/requisicoes/{id}/aceitar` | Aceita a requisição. `status = ACEITA` e define `hemocentroId`. `409` se já aceita por outro. | Membro de `HEMOCENTRO` | — | `{Requisicao}` | 200, 403, 404, 409 |
+| POST | `/requisicoes/{id}/aceitar` | Aceita a requisição. `status = ACEITA` e define `hemocentroId`. Só aceita se a soma das bolsas compatíveis do hemocentro cobre o volume pedido (#65). `409` se não estiver `ABERTA`; `422` sem estoque compatível suficiente. | Membro de `HEMOCENTRO` | `?hemocentroId` | `{Requisicao}` | 200, 403, 404, 409, 422 |
 | POST | `/requisicoes/{id}/recusar` | Recusa a requisição. `status = RECUSADA`. | Membro de `HEMOCENTRO` | `{motivoRecusa}` | `{Requisicao}` | 200, 400, 403, 404, 409 |
-| GET | `/requisicoes/{id}/compativeis` | Hemocomponentes do hemocentro que servem para a requisição: mesmo tipo, `DISPONIVEL`, não vencidos e compatíveis em ABO/Rh, ordenados por validade (FEFO). `409` se a requisição não estiver `ACEITA`. | Membro do `HEMOCENTRO` dono | — | `[{Hemocomponente}]` | 200, 403, 404, 409 |
+| GET | `/requisicoes/{id}/compativeis` | Hemocomponentes do hemocentro que servem para a requisição: mesmo tipo, `DISPONIVEL`, não vencidos e compatíveis em ABO/Rh, ordenados por validade (FEFO). `ABERTA`: usa o `?hemocentroId` informado (obrigatório, `400` sem ele), para o hemocentro ver o estoque antes de aceitar (#65). `ACEITA`: usa o hemocentro que aceitou. `409` em qualquer outro status. | Membro do `HEMOCENTRO` | `?hemocentroId` | `[{Hemocomponente}]` | 200, 400, 403, 404, 409 |
 | PATCH | `/requisicoes/{id}/alocar` | Aloca `Hemocomponentes` do próprio estoque. `status = ALOCADA`; hemocomponentes vão para `RESERVADO`. | Membro do `HEMOCENTRO` dono | `{hemocomponenteIds}` | `{Requisicao}` | 200, 400, 403, 404, 409 |
 | GET | `/requisicoes/{id}/rota` | Planeja a distribuição (HU07): origem = hemocentro da requisição, destino = hospital, rota de menor distância no mapa fixo de municípios (Dijkstra). `409` se a requisição não estiver `ALOCADA`. | Membro de instituição aprovada | — | `{RotaResponse}` | 200, 403, 404, 409, 422 |
 | PATCH | `/requisicoes/{id}/enviar` | Despacha o lote. `status = EM_TRANSITO`, grava `dataEnvio` e marca os hemocomponentes como `emTransito`. `409` se não estiver `ALOCADA`. | Membro do `HEMOCENTRO` dono | — | `{Requisicao}` | 200, 403, 404, 409 |
@@ -786,15 +786,20 @@ Atualiza a requisição. Só `prioridade` e `observacoes`.
 
 ---
 
-### **POST** `/requisicoes/{id}/aceitar`
+### **POST** `/requisicoes/{id}/aceitar?hemocentroId={id}`
 Hemocentro assume a requisição: `status = ACEITA` e grava `hemocentroId` (HU05, cenário 2).
+Só aceita se o hemocentro "possui condições de atendê-la": a soma do volume das bolsas compatíveis
+(mesmo filtro de `/compativeis`) precisa cobrir o volume pedido (#65). O aceite não reserva bolsas;
+a reserva é feita no `/alocar` (HU06).
 
 **@caller** `MEMBRO` de `HEMOCENTRO`
 #### `200` - HttpStatus.OK
 **@retorna** `Requisicao` com `status = ACEITA` e `hemocentroId` preenchido
 #### `404` - HttpStatus.NOT_FOUND
 #### `409` - HttpStatus.CONFLICT
-`status != ABERTA` — inclui o caso de já ter sido aceita por outro hemocentro
+`status != ABERTA` — inclui o caso de já ter sido aceita por outro hemocentro. O status é conferido antes do estoque.
+#### `422` - Unprocessable Entity
+`type: .../estoque-insuficiente` — o estoque compatível não cobre o volume pedido. A requisição continua `ABERTA` e pode ser recusada.
 
 ---
 
@@ -1027,7 +1032,7 @@ Delete físico só para `ADMIN_SISTEMA`, e sempre com `409` quando quebraria ras
 | HU02 | `GET` e `POST /instituicoes/{id}/estoque` |
 | HU03 | `POST /requisicoes` |
 | HU04 | `GET /requisicoes`, `GET /requisicoes/{id}` |
-| HU05 | `GET /requisicoes?status=ABERTA`, `/aceitar`, `/recusar` |
+| HU05 | `GET /requisicoes?status=ABERTA`, `GET /requisicoes/{id}/compativeis?hemocentroId`, `/aceitar`, `/recusar` |
 | HU06 | `GET /instituicoes/{id}/estoque` (filtro + FEFO), `/alocar` |
 | HU07 | `GET /requisicoes/{id}/rota` |
 | HU08 | `/enviar`, `/receber`, `GET /requisicoes/{id}/monitoramento` |

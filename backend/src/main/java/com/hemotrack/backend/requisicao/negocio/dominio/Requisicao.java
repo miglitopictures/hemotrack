@@ -12,6 +12,7 @@ import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.RegraVioladaException;
+import com.hemotrack.backend.compartilhado.excecoes.NaoProcessavelException;
 
 import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
@@ -92,9 +93,23 @@ public class Requisicao {
     }
 
     // I2: ABERTA -> ACEITA
-    public void aceitar(Long hemocentroId) {
+    // I8 (#65): so aceita se o volume compativel disponivel no hemocentro cobre o pedido.
+    // O status e conferido antes do estoque (nao aberta continua 409).
+    // disponivelCompativel e null quando nao ha nenhuma bolsa compativel (Volume nao aceita zero).
+    public void aceitar(Long hemocentroId, Volume disponivelCompativel) {
         exigirStatus(StatusRequisicao.ABERTA, "Requisição não está aberta");
-        this.hemocentroId = Objects.requireNonNull(hemocentroId, "Hemocentro é obrigatório");
+        Objects.requireNonNull(hemocentroId, "Hemocentro é obrigatório");
+
+        Volume pedido = pedido().volume();
+        if (disponivelCompativel == null) {
+            throw NaoProcessavelException.estoqueInsuficiente(0, pedido.mililitros());
+        }
+        if (!disponivelCompativel.cobre(pedido)) {
+            throw NaoProcessavelException.estoqueInsuficiente(
+                disponivelCompativel.mililitros(), pedido.mililitros());
+        }
+
+        this.hemocentroId = hemocentroId;
         this.status = StatusRequisicao.ACEITA;
     }
 

@@ -55,6 +55,8 @@ public class AlocacaoSteps {
     private long hemocentroId;
     private long requisicaoId;
     private HttpResponse<String> respostaDaAlocacao;
+    private HttpResponse<String> respostaDoAceite;
+
 
     // ---------- Contexto ----------
 
@@ -63,8 +65,9 @@ public class AlocacaoSteps {
         relogio.definirHoje(LocalDate.parse(data));
     }
 
-    @Dado("o hemocentro aceitou uma requisição de {int} ml de {string} {string} {string}")
-    public void oHemocentroAceitouUmaRequisicao(int volumeMl, String tipo, String abo, String rh) throws Exception {
+
+    @Dado("o hospital pediu {int} ml de {string} {string} {string}")
+    public void oHospitalPediu(int volumeMl, String tipo, String abo, String rh) throws Exception {
         Instituicao hospital = instituicaoAprovada("HOSPITAL");
         Instituicao hemocentro = instituicaoAprovada("HEMOCENTRO");
         tokenHemocentro = hemocentro.token();
@@ -76,12 +79,26 @@ public class AlocacaoSteps {
         HttpResponse<String> criada = post("/requisicoes", corpo, hospital.token());
         assertThat(criada.statusCode()).isEqualTo(200);
         requisicaoId = Long.parseLong(extrair(criada.body(), "id"));
-
-        HttpResponse<String> aceite = post("/requisicoes/" + requisicaoId + "/aceitar?hemocentroId=" + hemocentroId,
-                                           null, tokenHemocentro);
-        assertThat(aceite.statusCode()).isEqualTo(200);
     }
 
+    // HU05 (#65): so aceita com estoque compativel; o estoque entra antes, nos passos "Dado"
+    @Dado("o hemocentro aceitou a requisição")
+    public void oHemocentroAceitouARequisicao() throws Exception {
+        oHemocentroTentaAceitar();
+        assertThat(respostaDoAceite.statusCode()).as(respostaDoAceite.body()).isEqualTo(200);
+    }
+
+    @Quando("o hemocentro tenta aceitar a requisição")
+    public void oHemocentroTentaAceitar() throws Exception {
+        respostaDoAceite = post("/requisicoes/" + requisicaoId + "/aceitar?hemocentroId=" + hemocentroId,
+                                null, tokenHemocentro);
+    }
+
+    @Entao("o aceite é recusado por estoque insuficiente")
+    public void oAceiteERecusadoPorEstoqueInsuficiente() {
+        assertThat(respostaDoAceite.statusCode()).as(respostaDoAceite.body()).isEqualTo(422);
+        assertThat(respostaDoAceite.body()).contains("estoque-insuficiente");
+    }
     // ---------- Dado ----------
 
     @Dado("que o estoque tem a bolsa {string} de {string} {string} {string} com {int} ml e validade {string}")
