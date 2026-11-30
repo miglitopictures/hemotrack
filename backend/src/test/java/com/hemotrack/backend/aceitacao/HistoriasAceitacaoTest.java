@@ -461,6 +461,124 @@ class HistoriasAceitacaoTest {
     }
 
     // =====================================================================================
+    // Issue #17 - cada instituicao so ve e mexe no que e seu
+    // A instituicao vem do token, nunca da URL ou do corpo. Quem nao e parte da requisicao
+    // recebe 404 (nem fica sabendo que ela existe); a parte que tenta a acao da outra recebe 403.
+    // =====================================================================================
+
+    @Test
+    void i17_hospitalNaoVeRequisicaoDeOutroHospital() throws Exception {
+        // Dado o hospital A com uma requisicao
+        Instituicao hospitalA = instituicaoAprovada("HOSPITAL");
+        Instituicao hospitalB = instituicaoAprovada("HOSPITAL");
+        long requisicaoId = criarRequisicao(hospitalA);
+        String daRequisicao = "\"id\":" + requisicaoId + ",";
+
+        // Quando o hospital B tenta abrir, listar ou filtrar pelo id do A
+        HttpResponse<String> porId = get("/requisicoes/" + requisicaoId, hospitalB.token());
+        HttpResponse<String> lista = get("/requisicoes", hospitalB.token());
+        HttpResponse<String> filtroDoOutro = get("/requisicoes?hospitalId=" + hospitalA.id(), hospitalB.token());
+
+        // Entao nao ve a requisicao do A em nenhum caminho
+        assertThat(porId.statusCode()).isEqualTo(404);
+        assertThat(lista.statusCode()).isEqualTo(200);
+        assertThat(lista.body()).doesNotContain(daRequisicao);
+        assertThat(filtroDoOutro.body()).doesNotContain(daRequisicao);
+    }
+
+    @Test
+    void i17_hospitalNaoCriaRequisicaoEmNomeDeOutroHospital() throws Exception {
+        Instituicao hospitalA = instituicaoAprovada("HOSPITAL");
+        Instituicao hospitalB = instituicaoAprovada("HOSPITAL");
+
+        HttpResponse<String> resposta = post("/requisicoes", corpoRequisicao(hospitalA.id(), 450.0), hospitalB.token());
+
+        assertThat(resposta.statusCode()).isEqualTo(403);
+    }
+
+    @Test
+    void i17_hospitalNaoAceitaNemRecusaAPropriaRequisicao() throws Exception {
+        Instituicao hospital = instituicaoAprovada("HOSPITAL");
+        long requisicaoId = criarRequisicao(hospital);
+
+        HttpResponse<String> aceite = post("/requisicoes/" + requisicaoId + "/aceitar", null, hospital.token());
+        HttpResponse<String> recusa = post("/requisicoes/" + requisicaoId + "/recusar",
+                                           "{\"motivoRecusa\":\"Sem estoque\"}", hospital.token());
+
+        assertThat(aceite.statusCode()).isEqualTo(403);
+        assertThat(recusa.statusCode()).isEqualTo(403);
+        assertThat(get("/requisicoes/" + requisicaoId, hospital.token()).body()).contains("\"status\":\"ABERTA\"");
+    }
+
+    // antes do #17 o ?hemocentroId da URL decidia quem aceitava: B aceitava usando o estoque de A
+    @Test
+    void i17_hemocentroNaoAceitaEmNomeDeOutroHemocentro() throws Exception {
+        Instituicao hospital = instituicaoAprovada("HOSPITAL");
+        Instituicao hemocentroComEstoque = instituicaoAprovada("HEMOCENTRO");
+        Instituicao hemocentroSemEstoque = instituicaoAprovada("HEMOCENTRO");
+        bolsaNoEstoque(hemocentroComEstoque.id());
+        long requisicaoId = criarRequisicao(hospital);
+
+        HttpResponse<String> aceite = post("/requisicoes/" + requisicaoId + "/aceitar?hemocentroId="
+                                           + hemocentroComEstoque.id(), null, hemocentroSemEstoque.token());
+
+        // vale o hemocentro do token, que nao tem estoque
+        assertThat(aceite.statusCode()).isEqualTo(422);
+        assertThat(get("/requisicoes/" + requisicaoId, hospital.token()).body()).contains("\"status\":\"ABERTA\"");
+    }
+
+    @Test
+    void i17_outroHemocentroNaoVeNemMexeEmRequisicaoAceita() throws Exception {
+        Instituicao hospital = instituicaoAprovada("HOSPITAL");
+        Instituicao hemocentro = instituicaoAprovada("HEMOCENTRO");
+        Instituicao outroHemocentro = instituicaoAprovada("HEMOCENTRO");
+        long bolsaId = bolsaNoEstoque(hemocentro.id());
+        long requisicaoId = criarRequisicao(hospital);
+        assertThat(post("/requisicoes/" + requisicaoId + "/aceitar", null, hemocentro.token()).statusCode())
+            .isEqualTo(200);
+
+        HttpResponse<String> porId = get("/requisicoes/" + requisicaoId, outroHemocentro.token());
+        HttpResponse<String> compativeis = get("/requisicoes/" + requisicaoId + "/compativeis", outroHemocentro.token());
+        HttpResponse<String> alocacao = patch("/requisicoes/" + requisicaoId + "/alocar",
+                                              "{\"hemocomponenteIds\":[" + bolsaId + "]}", outroHemocentro.token());
+
+        assertThat(porId.statusCode()).isEqualTo(404);
+        assertThat(compativeis.statusCode()).isEqualTo(404);
+        assertThat(alocacao.statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void i17_soOHemocentroEnviaESoOHospitalRecebe() throws Exception {
+        Instituicao hospital = instituicaoAprovada("HOSPITAL");
+        Instituicao hemocentro = instituicaoAprovada("HEMOCENTRO");
+        long requisicaoId = requisicaoAlocada(hospital, hemocentro);
+
+        // o hospital nao despacha o lote
+        assertThat(patch("/requisicoes/" + requisicaoId + "/enviar", hospital.token()).statusCode()).isEqualTo(403);
+        assertThat(patch("/requisicoes/" + requisicaoId + "/enviar", hemocentro.token()).statusCode()).isEqualTo(200);
+
+        // o hemocentro nao confirma o recebimento
+        assertThat(patch("/requisicoes/" + requisicaoId + "/receber", hemocentro.token()).statusCode()).isEqualTo(403);
+        assertThat(patch("/requisicoes/" + requisicaoId + "/receber", hospital.token()).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void i17_quemNaoEParteNaoVeRotaBolsasNemMonitoramento() throws Exception {
+        Instituicao hospital = instituicaoAprovada("HOSPITAL");
+        Instituicao outroHospital = instituicaoAprovada("HOSPITAL");
+        Instituicao hemocentro = instituicaoAprovada("HEMOCENTRO");
+        long requisicaoId = requisicaoAlocada(hospital, hemocentro);
+
+        assertThat(get("/requisicoes/" + requisicaoId + "/rota", outroHospital.token()).statusCode()).isEqualTo(404);
+        assertThat(get("/requisicoes/" + requisicaoId + "/bolsas", outroHospital.token()).statusCode()).isEqualTo(404);
+        assertThat(get("/requisicoes/" + requisicaoId + "/monitoramento", outroHospital.token()).statusCode())
+            .isEqualTo(404);
+        // as duas partes continuam vendo o lote
+        assertThat(get("/requisicoes/" + requisicaoId + "/bolsas", hospital.token()).statusCode()).isEqualTo(200);
+        assertThat(get("/requisicoes/" + requisicaoId + "/bolsas", hemocentro.token()).statusCode()).isEqualTo(200);
+    }
+
+    // =====================================================================================
     // CORS - o navegador so deixa o front chamar a API se a origem estiver liberada
     // (origens vem de CORS_ALLOWED_ORIGINS; sem a variavel, valem as portas locais)
     // =====================================================================================

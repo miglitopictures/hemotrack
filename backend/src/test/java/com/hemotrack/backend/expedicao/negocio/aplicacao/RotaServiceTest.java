@@ -58,9 +58,10 @@ class RotaServiceTest {
     @BeforeEach
     void montarService() {
         // Requisicao e Acesso de verdade sobre os repositorios falsos
+        InstituicaoService instituicoes = new InstituicaoService(instituicaoRepository);
         RequisicaoService requisicoes = new RequisicaoService(requisicaoRepository,
-            new TelemetriaService(new SimpleMeterRegistry(), ObservationRegistry.create()));
-        service = new RotaService(requisicoes, new InstituicaoService(instituicaoRepository), new MapaTransporte());
+            new TelemetriaService(new SimpleMeterRegistry(), ObservationRegistry.create()), instituicoes);
+        service = new RotaService(requisicoes, instituicoes, new MapaTransporte());
     }
 
     // ---------- montagem dos dados ----------

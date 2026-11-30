@@ -14,7 +14,6 @@
  */
 
 import {
-  HOSPITAL_ATUAL,
   buscar,
   calcularAlertas,
   estoquePorTipo,
@@ -106,11 +105,11 @@ async function carregarNomesInstituicoes(): Promise<void> {
 // Solicitações — ligado ao back real (/requisicoes)
 // ---------------------------------------------------------------------------
 
-export async function listarSolicitacoes(filtros?: { hospital?: string }): Promise<Solicitacao[]> {
+// #17: o back filtra pelo token. Hospital recebe só as próprias; hemocentro, as abertas e as que decidiu.
+export async function listarSolicitacoes(): Promise<Solicitacao[]> {
   try {
     await carregarNomesInstituicoes();
-    const query = filtros?.hospital ? `?hospitalId=${instituicaoLogada()}` : "";
-    const dados = await httpGet<RequisicaoBack[]>(`/requisicoes${query}`);
+    const dados = await httpGet<RequisicaoBack[]>("/requisicoes");
     return dados.map(requisicaoParaSolicitacao);
   } catch (erro) {
     throw paraErroDeApi(erro);
@@ -118,7 +117,7 @@ export async function listarSolicitacoes(filtros?: { hospital?: string }): Promi
 }
 
 export function listarMinhasSolicitacoes(): Promise<Solicitacao[]> {
-  return listarSolicitacoes({ hospital: HOSPITAL_ATUAL });
+  return listarSolicitacoes();
 }
 
 export async function obterSolicitacao(id: string): Promise<Solicitacao | undefined> {
@@ -155,14 +154,12 @@ export async function criarSolicitacao(dados: NovaSolicitacao): Promise<Solicita
 }
 
 // HU05: aceita só se o hemocentro logado tem estoque compatível que cobre o volume (#65);
-// sem estoque o back responde 422 e a solicitação segue Pendente.
+// sem estoque o back responde 422 e a solicitação segue Pendente. O hemocentro vem do token (#17).
 // A escolha das bolsas vem depois (HU06): listarCompativeisDaSolicitacao + reservarBolsas.
 export async function aceitarSolicitacao(id: string): Promise<Solicitacao> {
   const idBack = id.replace(/^REQ-/, "");
   try {
-    const atualizada = await httpPost<RequisicaoBack>(
-      `/requisicoes/${idBack}/aceitar?hemocentroId=${instituicaoLogada()}`,
-    );
+    const atualizada = await httpPost<RequisicaoBack>(`/requisicoes/${idBack}/aceitar`);
     return requisicaoParaSolicitacao(atualizada);
   } catch (erro) {
     throw paraErroDeApi(erro);
@@ -190,14 +187,12 @@ export async function recusarSolicitacao(id: string, motivo: string): Promise<So
 
 /**
  * Bolsas do estoque do hemocentro logado que servem para a requisição, validade mais próxima primeiro (FEFO).
- * Pendente: o back usa o hemocentroId informado; Aceita: usa o hemocentro que aceitou (#65).
+ * O hemocentro vem do token (#17): Pendente para decidir o aceite (#65), Aceita para escolher as bolsas.
  */
 export async function listarCompativeisDaSolicitacao(id: string): Promise<BolsaDoEstoque[]> {
   const idBack = id.replace(/^REQ-/, "");
   try {
-    const bolsasBack = await httpGet<BolsaBack[]>(
-      `/requisicoes/${idBack}/compativeis?hemocentroId=${instituicaoLogada()}`,
-    );
+    const bolsasBack = await httpGet<BolsaBack[]>(`/requisicoes/${idBack}/compativeis`);
     return bolsasBack.map(bolsaParaTela);
   } catch (erro) {
     throw paraErroDeApi(erro);

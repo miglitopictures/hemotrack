@@ -8,6 +8,12 @@ import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
 
+import com.hemotrack.backend.acesso.negocio.aplicacao.InstituicaoResumo;
+import com.hemotrack.backend.acesso.negocio.aplicacao.InstituicaoService;
+import com.hemotrack.backend.acesso.negocio.dominio.Papel;
+import com.hemotrack.backend.acesso.negocio.dominio.StatusInstituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.TipoInstituicao;
+import com.hemotrack.backend.acesso.negocio.dominio.UsuarioAutenticado;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
 import com.hemotrack.backend.requisicao.dados.RequisicaoRepository;
 import com.hemotrack.backend.requisicao.negocio.aplicacao.RequisicaoService;
@@ -25,13 +31,17 @@ class TelemetriaServiceTest {
         var metricas = new SimpleMeterRegistry();
         var telemetria = new TelemetriaService(metricas, ObservationRegistry.create());
         var repository = mock(RequisicaoRepository.class);
-        var service = new RequisicaoService(repository, telemetria);
+        var instituicoes = mock(InstituicaoService.class);
+        when(instituicoes.resumo(10L)).thenReturn(new InstituicaoResumo(
+            10L, "Hospital", "Recife", TipoInstituicao.HOSPITAL, StatusInstituicao.APROVADA));
+        var service = new RequisicaoService(repository, telemetria, instituicoes);
+        var hospital = new UsuarioAutenticado(1L, 10L, Papel.OPERADOR);
         Requisicao requisicao = RequisicaoDeTeste.aberta(null, 10L, TipoHemocomponente.HEMACIAS);
         when(repository.save(any())).thenReturn(requisicao)
             .thenThrow(new IllegalStateException("banco indisponivel"));
 
-        service.salvar(requisicao);
-        assertThatThrownBy(() -> service.salvar(requisicao)).isInstanceOf(IllegalStateException.class);
+        service.salvar(requisicao, hospital);
+        assertThatThrownBy(() -> service.salvar(requisicao, hospital)).isInstanceOf(IllegalStateException.class);
         assertThat(metricas.get("hemotrack.requisicoes.criadas").counter().count()).isEqualTo(1);
     }
 

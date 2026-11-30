@@ -1,6 +1,7 @@
 package com.hemotrack.backend.indicadores.negocio.aplicacao;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -19,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.ObservationRegistry;
 
+import com.hemotrack.backend.acesso.negocio.aplicacao.InstituicaoService;
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
@@ -58,8 +60,10 @@ class IndicadoresServiceTest {
     @BeforeEach
     void montarService() {
         // Requisicao e Estoque de verdade sobre os repositorios falsos
+        // os Indicadores so usam a interface publica da Requisicao (todas), que nao consulta o Acesso
         RequisicaoService requisicoes = new RequisicaoService(requisicaoRepository,
-            new TelemetriaService(new SimpleMeterRegistry(), ObservationRegistry.create()));
+            new TelemetriaService(new SimpleMeterRegistry(), ObservationRegistry.create()),
+            mock(InstituicaoService.class));
         service = new IndicadoresService(requisicoes, new BolsasDoEstoque(bolsaRepository),
             Clock.fixed(AGORA, ZoneOffset.UTC));
     }

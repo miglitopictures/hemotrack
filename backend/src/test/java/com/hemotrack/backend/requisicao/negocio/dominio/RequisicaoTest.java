@@ -3,21 +3,21 @@ package com.hemotrack.backend.requisicao.negocio.dominio;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import org.junit.jupiter.api.Test;
-
-import java.time.LocalDate;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
-import com.hemotrack.backend.compartilhado.Validade;
+import org.junit.jupiter.api.Test;
 
 import com.hemotrack.backend.compartilhado.FatorRh;
 import com.hemotrack.backend.compartilhado.TipoABO;
 import com.hemotrack.backend.compartilhado.TipoHemocomponente;
+import com.hemotrack.backend.compartilhado.Validade;
 import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
-import com.hemotrack.backend.compartilhado.excecoes.RegraVioladaException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoProcessavelException;
+import com.hemotrack.backend.compartilhado.excecoes.RegraVioladaException;
 
+import com.hemotrack.backend.acesso.negocio.dominio.TipoInstituicao;
 // Agregado Requisicao: teste de unidade puro (sem Spring, sem banco, sem mock).
 // A raiz e o unico ponto de alteracao: cada metodo confere as invariantes antes de mudar o estado.
 class RequisicaoTest {
@@ -132,23 +132,70 @@ class RequisicaoTest {
         assertThat(requisicao.getHemocentroId()).isEqualTo(HEMOCENTRO);
     }
 
+    // ---------- visibilidade (#17) ----------
+    // o hospital ve as proprias; o hemocentro ve as abertas (para analisar) e as que aceitou ou recusou
+
+    private static final Long OUTRO_HOSPITAL = 11L;
+    private static final Long OUTRO_HEMOCENTRO = 8L;
+
+    @Test
+    void visivelPara_hospitalQueFezOPedido_ve() {
+        assertThat(novaRequisicao().visivelPara(HOSPITAL, TipoInstituicao.HOSPITAL)).isTrue();
+    }
+
+    @Test
+    void visivelPara_outroHospital_naoVe() {
+        assertThat(novaRequisicao().visivelPara(OUTRO_HOSPITAL, TipoInstituicao.HOSPITAL)).isFalse();
+    }
+
+    @Test
+    void visivelPara_qualquerHemocentro_veRequisicaoAberta() {
+        assertThat(novaRequisicao().visivelPara(OUTRO_HEMOCENTRO, TipoInstituicao.HEMOCENTRO)).isTrue();
+    }
+
+    @Test
+    void visivelPara_hemocentroQueAceitou_ve() {
+        assertThat(requisicaoAceita().visivelPara(HEMOCENTRO, TipoInstituicao.HEMOCENTRO)).isTrue();
+    }
+
+    @Test
+    void visivelPara_outroHemocentro_naoVeRequisicaoAceita() {
+        assertThat(requisicaoAceita().visivelPara(OUTRO_HEMOCENTRO, TipoInstituicao.HEMOCENTRO)).isFalse();
+    }
+
+    @Test
+    void visivelPara_soOHemocentroQueRecusouVeARecusa() {
+        Requisicao requisicao = novaRequisicao();
+        requisicao.recusar(HEMOCENTRO, "Estoque insuficiente");
+
+        assertThat(requisicao.visivelPara(HEMOCENTRO, TipoInstituicao.HEMOCENTRO)).isTrue();
+        assertThat(requisicao.visivelPara(OUTRO_HEMOCENTRO, TipoInstituicao.HEMOCENTRO)).isFalse();
+    }
+
+    // o hospital continua vendo a propria requisicao depois que o hemocentro decide (HU04)
+    @Test
+    void visivelPara_hospitalDono_veDepoisDoAceite() {
+        assertThat(requisicaoAceita().visivelPara(HOSPITAL, TipoInstituicao.HOSPITAL)).isTrue();
+    }
+
     // ---------- recusar (I2, I3) ----------
 
     @Test
     void recusar_comMotivo_ficaRecusadaEGuardaOMotivo() {
         Requisicao requisicao = novaRequisicao();
 
-        requisicao.recusar("  Estoque insuficiente ");
+        requisicao.recusar(HEMOCENTRO,"  Estoque insuficiente ");
 
         assertThat(requisicao.getStatus()).isEqualTo(StatusRequisicao.RECUSADA);
         assertThat(requisicao.getMotivoRecusa()).isEqualTo("Estoque insuficiente");
+        assertThat(requisicao.getHemocentroId()).isEqualTo(HEMOCENTRO);
     }
 
     @Test
     void recusar_semMotivo_regraVioladaEContinuaAberta() {
         Requisicao requisicao = novaRequisicao();
 
-        assertThatThrownBy(() -> requisicao.recusar("   "))
+        assertThatThrownBy(() -> requisicao.recusar(HEMOCENTRO,"   "))
             .isInstanceOf(RegraVioladaException.class)
             .hasMessage("Motivo da recusa é obrigatório");
         assertThat(requisicao.getStatus()).isEqualTo(StatusRequisicao.ABERTA);
@@ -159,7 +206,7 @@ class RequisicaoTest {
     void recusar_requisicaoNaoAberta_conflitoMesmoSemMotivo() {
         Requisicao requisicao = requisicaoAceita();
 
-        assertThatThrownBy(() -> requisicao.recusar(""))
+        assertThatThrownBy(() -> requisicao.recusar(HEMOCENTRO,""))
             .isInstanceOf(ConflitoException.class)
             .hasMessage("Requisição não está aberta");
     }
@@ -363,7 +410,7 @@ class RequisicaoTest {
     @Test
     void cancelar_requisicaoRecusada_conflito() {
         Requisicao requisicao = novaRequisicao();
-        requisicao.recusar("Estoque insuficiente");
+        requisicao.recusar(HEMOCENTRO,"Estoque insuficiente");
 
         assertThatThrownBy(requisicao::cancelar)
             .isInstanceOf(ConflitoException.class)

@@ -14,6 +14,8 @@ import com.hemotrack.backend.compartilhado.excecoes.ConflitoException;
 import com.hemotrack.backend.compartilhado.excecoes.RegraVioladaException;
 import com.hemotrack.backend.compartilhado.excecoes.NaoProcessavelException;
 
+import com.hemotrack.backend.acesso.negocio.dominio.TipoInstituicao;
+
 import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
@@ -58,7 +60,7 @@ public class Requisicao {
     private String motivoRecusa; // preenchido no quando status == RECUSADA
 
     @Nullable
-    private Long hemocentroId; // preenchido quando um hemocentro aceita a requisição
+    private Long hemocentroId; // hemocentro que aceitou ou recusou a requisicao
 
     @Nullable
     private Instant dataEnvio; // HU08: quando o hemocentro despachou o lote (EM_TRANSITO)
@@ -115,11 +117,25 @@ public class Requisicao {
 
     // I2: ABERTA -> RECUSADA; I3: sempre com motivo.
     // o status e conferido antes do motivo (nao aberta + sem motivo responde 409, como antes).
-    public void recusar(String motivo) {
+    // #17: guarda quem recusou, para o hemocentro continuar vendo a propria decisao.
+    public void recusar(Long hemocentroId, String motivo) {
         exigirStatus(StatusRequisicao.ABERTA, "Requisição não está aberta");
         MotivoRecusa motivoRecusa = new MotivoRecusa(motivo);
+        this.hemocentroId = Objects.requireNonNull(hemocentroId, "Hemocentro é obrigatório");
         this.motivoRecusa = motivoRecusa.texto();
         this.status = StatusRequisicao.RECUSADA;
+    }
+
+    // #17: o hospital ve as proprias requisicoes; o hemocentro ve as ABERTAS (para analisar)
+    // e as que ele mesmo aceitou ou recusou.
+    public boolean visivelPara(Long instituicaoId, TipoInstituicao tipo) {
+        if (tipo == TipoInstituicao.HOSPITAL) {
+            return hospitalId.equals(instituicaoId);
+        }
+        if (tipo == TipoInstituicao.HEMOCENTRO) {
+            return status == StatusRequisicao.ABERTA || instituicaoId.equals(hemocentroId);
+        }
+        return false;
     }
 
     // I4: so requisicao ABERTA pode ser alterada
