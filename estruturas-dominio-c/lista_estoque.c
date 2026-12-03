@@ -30,6 +30,18 @@ bool adicionarBolsa(ListaEstoque *lista, Bolsa bolsa) {
     return true;
 }
 
+bool inserirBolsaFEFO(ListaEstoque *lista, Bolsa bolsa) {
+    (void) lista;
+    (void) bolsa;
+    return false;
+}
+
+bool removerPrimeiraBolsa(ListaEstoque *lista, Bolsa *resultado) {
+    (void) lista;
+    (void) resultado;
+    return false;
+}
+
 bool buscarBolsaPorId(const ListaEstoque *lista, long long id, Bolsa *resultado) {
     if (lista == NULL || resultado == NULL) {
         return false;

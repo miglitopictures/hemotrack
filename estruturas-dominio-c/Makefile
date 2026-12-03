@@ -10,10 +10,10 @@ BINARIOS = $(addprefix build/,$(TESTES))
 .PHONY: test valgrind clean
 
 test: $(BINARIOS)
-	@for t in $(BINARIOS); do ./$$t || exit 1; done
+	@status=0; for t in $(BINARIOS); do ./$$t || status=1; done; exit $$status
 
 valgrind: $(BINARIOS)
-	@for t in $(BINARIOS); do valgrind --leak-check=full --error-exitcode=1 ./$$t || exit 1; done
+	@status=0; for t in $(BINARIOS); do valgrind --leak-check=full --error-exitcode=1 ./$$t || status=1; done; exit $$status
 
 build/%: tests/%.c $(MODULOS) $(MODULOS:.c=.h) tests/teste_util.h
 	@mkdir -p build
