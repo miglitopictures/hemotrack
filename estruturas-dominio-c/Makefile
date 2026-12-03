@@ -2,8 +2,8 @@ CC = gcc
 CFLAGS = -std=c11 -Wall -Wextra -g -I.
 LDLIBS = -lm
 
-MODULOS = modelo.c
-TESTES = test_modelo
+MODULOS = modelo.c lista_estoque.c fila_requisicoes.c
+TESTES = test_modelo test_lista_estoque test_fila_requisicoes
 
 BINARIOS = $(addprefix build/,$(TESTES))
 
