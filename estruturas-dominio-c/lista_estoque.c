@@ -11,8 +11,9 @@ void inicializarLista(ListaEstoque *lista) {
     lista->quantidade = 0;
 }
 
-bool adicionarBolsa(ListaEstoque *lista, Bolsa bolsa) {
-    if (lista == NULL) {
+/* Complexidade: O(n), com n = quantidade de bolsas. O laço avança com anterior/atual até a primeira bolsa de validade maior; no pior caso (bolsa que vence por último) percorre a lista inteira, no melhor caso (lista vazia ou bolsa que vence antes de todas) para no primeiro nó. O encadeamento em si é O(1). */
+bool inserirBolsaFEFO(ListaEstoque *lista, Bolsa bolsa) {
+    if (lista == NULL || bolsa.validade_dias <= 0) {
         return false;
     }
 
@@ -23,23 +24,42 @@ bool adicionarBolsa(ListaEstoque *lista, Bolsa bolsa) {
     }
 
     novoNo->dados = bolsa;
-    novoNo->proximo = lista->inicio;
-    lista->inicio = novoNo;
+
+    NoBolsa *anterior = NULL;
+    NoBolsa *atual = lista->inicio;
+
+    while (atual != NULL && atual->dados.validade_dias <= bolsa.validade_dias) {
+        anterior = atual;
+        atual = atual->proximo;
+    }
+
+    novoNo->proximo = atual;
+
+    if (anterior == NULL) {
+        lista->inicio = novoNo;
+    } else {
+        anterior->proximo = novoNo;
+    }
+
     lista->quantidade++;
 
     return true;
 }
 
-bool inserirBolsaFEFO(ListaEstoque *lista, Bolsa bolsa) {
-    (void) lista;
-    (void) bolsa;
-    return false;
-}
-
+/* Complexidade: O(1). Como a lista está em ordem FEFO, a bolsa que vence primeiro é sempre o início; a função só desliga esse nó e o libera, sem percorrer a lista. */
 bool removerPrimeiraBolsa(ListaEstoque *lista, Bolsa *resultado) {
-    (void) lista;
-    (void) resultado;
-    return false;
+    if (lista == NULL || resultado == NULL || lista->inicio == NULL) {
+        return false;
+    }
+
+    NoBolsa *removido = lista->inicio;
+    *resultado = removido->dados;
+    lista->inicio = removido->proximo;
+
+    free(removido);
+    lista->quantidade--;
+
+    return true;
 }
 
 bool buscarBolsaPorId(const ListaEstoque *lista, long long id, Bolsa *resultado) {

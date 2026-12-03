@@ -18,8 +18,6 @@ typedef struct {
 
 void inicializarLista(ListaEstoque *lista);
 
-bool adicionarBolsa(ListaEstoque *lista, Bolsa bolsa);
-
 bool inserirBolsaFEFO(ListaEstoque *lista, Bolsa bolsa);
 
 bool removerPrimeiraBolsa(ListaEstoque *lista, Bolsa *resultado);
