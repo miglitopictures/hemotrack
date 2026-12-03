@@ -1,5 +1,6 @@
 package com.hemotrack.backend.estoque.negocio.aplicacao;
 
+import java.util.Comparator;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -30,7 +31,8 @@ public class ListaEstoque<T> {
     }
 
     /**
-     * Insere uma bolsa no início da lista, como na versão em C.
+     * Insere uma bolsa no início da lista, sem considerar a validade
+     * (comportamento da Unidade 1, substituído por inserirOrdenado).
      *
      * @param elemento elemento a inserir
      */
@@ -41,6 +43,13 @@ public class ListaEstoque<T> {
         novoNo.proximo = inicio;
         inicio = novoNo;
         quantidade++;
+    }
+
+    public void inserirOrdenado(T elemento, Comparator<? super T> criterio) {
+    }
+
+    public Optional<T> removerPrimeiro() {
+        return Optional.empty();
     }
 
     /**
