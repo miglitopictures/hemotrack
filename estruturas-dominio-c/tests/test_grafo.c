@@ -316,7 +316,7 @@ static void dijkstra_local_inexistente_ou_parametros_null_retorna_false(void) {
     grafo_liberar(&grafo);
 }
 
-static void mapa_de_pernambuco_tem_as_mesmas_distancias_do_java(void) {
+static void mapa_de_pernambuco_tem_as_distancias_esperadas(void) {
     Grafo grafo = {0};
     montarMapaCompleto(&grafo);
 
@@ -381,7 +381,7 @@ int main(void) {
     EXECUTAR(dijkstra_origem_igual_ao_destino);
     EXECUTAR(dijkstra_sem_ligacao_retorna_false);
     EXECUTAR(dijkstra_local_inexistente_ou_parametros_null_retorna_false);
-    EXECUTAR(mapa_de_pernambuco_tem_as_mesmas_distancias_do_java);
+    EXECUTAR(mapa_de_pernambuco_tem_as_distancias_esperadas);
     EXECUTAR(caminho_liberar_zera_e_aceita_null);
     EXECUTAR(grafo_liberar_zera_e_permite_reuso);
     return FINALIZAR();

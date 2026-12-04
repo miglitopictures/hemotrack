@@ -189,7 +189,7 @@ static EntradaFila fila_removerMenor(FilaPrioridade *fila) {
     return menor;
 }
 
-/* Complexidade: O((V + E) log V), com V locais e E conexões. A fila de prioridade é um heap binário: cada inserção e cada remoção do menor custam O(log V) (no máximo uma inserção por relaxamento de aresta, e entradas antigas são descartadas ao sair da fila, como na PriorityQueue da versão Java). Cada aresta é examinada uma vez, quando seu local de origem sai da fila. A reconstrução do caminho é O(V). */
+/* Complexidade: O((V + E) log V), com V locais e E conexões. A fila de prioridade é um heap binário: cada inserção e cada remoção do menor custam O(log V) (no máximo uma inserção por relaxamento de aresta, e entradas antigas são descartadas ao sair da fila). Cada aresta é examinada uma vez, quando seu local de origem sai da fila. A reconstrução do caminho é O(V). */
 bool grafo_dijkstra(const Grafo *grafo, const char *origem, const char *destino, Caminho *saida) {
     if (grafo == NULL || saida == NULL) {
         return false;
