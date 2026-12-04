@@ -23,6 +23,8 @@ bool enfileirarRequisicao(FilaRequisicoes *fila, Requisicao requisicao);
 
 bool desenfileirarRequisicao(FilaRequisicoes *fila, Requisicao *resultado);
 
+bool frenteRequisicao(const FilaRequisicoes *fila, Requisicao *resultado);
+
 void liberarFila(FilaRequisicoes *fila);
 
 #endif

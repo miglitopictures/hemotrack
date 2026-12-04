@@ -57,6 +57,12 @@ bool desenfileirarRequisicao(FilaRequisicoes *fila, Requisicao *resultado) {
     return true;
 }
 
+bool frenteRequisicao(const FilaRequisicoes *fila, Requisicao *resultado) {
+    (void) fila;
+    (void) resultado;
+    return false;
+}
+
 void liberarFila(FilaRequisicoes *fila) {
     if (fila == NULL) {
         return;

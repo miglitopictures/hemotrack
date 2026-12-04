@@ -115,6 +115,38 @@ static void fila_desenfileirar_com_parametros_null_retorna_false(void) {
     liberarFila(&fila);
 }
 
+static void fila_frente_devolve_a_proxima_sem_remover(void) {
+    FilaRequisicoes fila = {0};
+    inicializarFila(&fila);
+    enfileirarRequisicao(&fila, criarRequisicao(1, 20));
+    enfileirarRequisicao(&fila, criarRequisicao(2, 30));
+
+    Requisicao req = {0};
+    VERIFICAR(frenteRequisicao(&fila, &req));
+    VERIFICAR(req.id == 1);
+    VERIFICAR(req.hospital_id == 20);
+    VERIFICAR(fila.quantidade == 2);
+    VERIFICAR(fila.inicio != NULL && fila.inicio->dados.id == 1);
+
+    liberarFila(&fila);
+}
+
+static void fila_frente_vazia_ou_null_retorna_false(void) {
+    FilaRequisicoes fila = {0};
+    inicializarFila(&fila);
+    Requisicao req = criarRequisicao(42, 20);
+
+    VERIFICAR(!frenteRequisicao(&fila, &req));
+    VERIFICAR(!frenteRequisicao(NULL, &req));
+    VERIFICAR(req.id == 42);
+
+    enfileirarRequisicao(&fila, criarRequisicao(1, 20));
+    VERIFICAR(!frenteRequisicao(&fila, NULL));
+    VERIFICAR(fila.quantidade == 1);
+
+    liberarFila(&fila);
+}
+
 static void fila_reutilizada_depois_de_esvaziar(void) {
     FilaRequisicoes fila;
     inicializarFila(&fila);
@@ -198,6 +230,8 @@ int main(void) {
     EXECUTAR(fila_esvaziar_zera_inicio_e_fim);
     EXECUTAR(fila_desenfileirar_vazia_retorna_false);
     EXECUTAR(fila_desenfileirar_com_parametros_null_retorna_false);
+    EXECUTAR(fila_frente_devolve_a_proxima_sem_remover);
+    EXECUTAR(fila_frente_vazia_ou_null_retorna_false);
     EXECUTAR(fila_reutilizada_depois_de_esvaziar);
     EXECUTAR(fila_operacoes_intercaladas);
     EXECUTAR(fila_liberar_esvazia);
