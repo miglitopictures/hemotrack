@@ -57,10 +57,15 @@ bool desenfileirarRequisicao(FilaRequisicoes *fila, Requisicao *resultado) {
     return true;
 }
 
+/* Complexidade: O(1). Consulta o início da fila sem removê-lo. */
 bool frenteRequisicao(const FilaRequisicoes *fila, Requisicao *resultado) {
-    (void) fila;
-    (void) resultado;
-    return false;
+    if (fila == NULL || resultado == NULL || fila->inicio == NULL) {
+        return false;
+    }
+
+    *resultado = fila->inicio->dados;
+
+    return true;
 }
 
 void liberarFila(FilaRequisicoes *fila) {
