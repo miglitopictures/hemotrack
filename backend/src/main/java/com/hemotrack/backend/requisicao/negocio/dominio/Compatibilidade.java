@@ -9,37 +9,71 @@ import com.hemotrack.backend.compartilhado.TipoHemocomponente;
  */
 public final class Compatibilidade {
 
+    private static final boolean T = true;
+    private static final boolean F = false;
+
+    // Matriz [componente][doador][receptor]. O componente segue a ordem do enum TipoHemocomponente
+    // (HEMACIAS, PLASMA, PLAQUETAS, CRIOPRECIPITADO); linhas e colunas seguem indice():
+    // A+, A-, B+, B-, AB+, AB-, O+, O-. E a mesma tabela da versao em C (compatibilidade.c).
+    // hemacias: tipos iguais sao compativeis, O doa para todos e AB recebe de todos.
+    // plasma e crioprecipitado: o inverso das hemacias. AB doa para todos e O recebe de todos; o Rh nao conta.
+    // plaquetas: ABO do plasma e Rh das hemacias (Rh negativo doa para todos; Rh positivo so para Rh positivo).
+    private static final boolean[][][] MATRIZ = {
+        {
+            {T, F, F, F, T, F, F, F},
+            {T, T, F, F, T, T, F, F},
+            {F, F, T, F, T, F, F, F},
+            {F, F, T, T, T, T, F, F},
+            {F, F, F, F, T, F, F, F},
+            {F, F, F, F, T, T, F, F},
+            {T, F, T, F, T, F, T, F},
+            {T, T, T, T, T, T, T, T},
+        },
+        {
+            {T, T, F, F, F, F, T, T},
+            {T, T, F, F, F, F, T, T},
+            {F, F, T, T, F, F, T, T},
+            {F, F, T, T, F, F, T, T},
+            {T, T, T, T, T, T, T, T},
+            {T, T, T, T, T, T, T, T},
+            {F, F, F, F, F, F, T, T},
+            {F, F, F, F, F, F, T, T},
+        },
+        {
+            {T, F, F, F, F, F, T, F},
+            {T, T, F, F, F, F, T, T},
+            {F, F, T, F, F, F, T, F},
+            {F, F, T, T, F, F, T, T},
+            {T, F, T, F, T, F, T, F},
+            {T, T, T, T, T, T, T, T},
+            {F, F, F, F, F, F, T, F},
+            {F, F, F, F, F, F, T, T},
+        },
+        {
+            {T, T, F, F, F, F, T, T},
+            {T, T, F, F, F, F, T, T},
+            {F, F, T, T, F, F, T, T},
+            {F, F, T, T, F, F, T, T},
+            {T, T, T, T, T, T, T, T},
+            {T, T, T, T, T, T, T, T},
+            {F, F, F, F, F, F, T, T},
+            {F, F, F, F, F, F, T, T},
+        },
+    };
+
     private Compatibilidade() {
     }
 
+    // Complexidade: O(1). Calcula os dois indices e le uma posicao da matriz, sem laco; o custo e o
+    // mesmo para qualquer tipo e qualquer tamanho de estoque.
     public static boolean podeReceber(TipoHemocomponente tipo,
                                       TipoABO aboDoador, FatorRh rhDoador,
                                       TipoABO aboReceptor, FatorRh rhReceptor) {
-        switch (tipo) {
-            case HEMACIAS:
-                return aboHemacias(aboDoador, aboReceptor) && rhCompativel(rhDoador, rhReceptor);
-            case PLAQUETAS:
-                return aboPlasma(aboDoador, aboReceptor) && rhCompativel(rhDoador, rhReceptor);
-            case PLASMA:
-            case CRIOPRECIPITADO:
-                return aboPlasma(aboDoador, aboReceptor);
-            default:
-                return false;
-        }
+        return MATRIZ[tipo.ordinal()][indice(aboDoador, rhDoador)][indice(aboReceptor, rhReceptor)];
     }
 
-    // hemacias: tipos iguais sao compativeis, O doa para todos e AB recebe de todos.
-    private static boolean aboHemacias(TipoABO doador, TipoABO receptor) {
-        return doador == receptor || doador == TipoABO.O || receptor == TipoABO.AB;
-    }
-
-    // plasma: o inverso das hemacias. AB doa para todos e O recebe de todos.
-    private static boolean aboPlasma(TipoABO doador, TipoABO receptor) {
-        return doador == receptor || doador == TipoABO.AB || receptor == TipoABO.O;
-    }
-
-    // Rh negativo doa para todos; Rh positivo so para Rh positivo.
-    private static boolean rhCompativel(FatorRh doador, FatorRh receptor) {
-        return doador == FatorRh.NEGATIVO || receptor == FatorRh.POSITIVO;
+    // Mesma conta da versao em C (indiceTipoSanguineo): abo * 2 + rh, de A+ = 0 ate O- = 7.
+    private static int indice(TipoABO abo, FatorRh rh) {
+        return abo.ordinal() * 2 + rh.ordinal();
     }
 }
