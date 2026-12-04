@@ -74,7 +74,11 @@ public class FilaRequisicoes<T> {
      * Complexidade: O(1), consulta direta ao início.
      */
     public Optional<T> frente() {
-        return Optional.empty();
+        if (inicio == null) {
+            return Optional.empty();
+        }
+
+        return Optional.of(inicio.elemento);
     }
 
     /** Retorna quantas requisições estão na fila. */
