@@ -139,6 +139,14 @@ public class GrafoTransporte {
      * Lança IllegalArgumentException se origem ou destino não estiverem
      * cadastrados no grafo.
      *
+     * Complexidade: O((V + E) log V), com V locais e E conexões. A
+     * PriorityQueue é um heap binário: cada inserção e cada remoção do menor
+     * custam O(log V), e há no máximo uma inserção por conexão relaxada
+     * (entradas antigas são descartadas ao sair da fila). Cada conexão é
+     * examinada uma vez, quando seu local de origem sai da fila. A
+     * reconstrução do caminho é O(V). É a mesma complexidade da versão em C
+     * (grafo_dijkstra), que usa um heap binário próprio.
+     *
      * @param origem local de partida
      * @param destino local de chegada
      * @return rota mínima, ou Optional vazio se não houver caminho
