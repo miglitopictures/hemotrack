@@ -1,5 +1,6 @@
 package com.hemotrack.backend.estoque.negocio.aplicacao;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -138,8 +139,20 @@ public class ListaEstoque<T> {
         return Optional.empty();
     }
 
+    /**
+     * Complexidade: O(n). Percorre a lista uma vez, do início ao fim, copiando os elementos
+     * na ordem em que estão; a cópia é imutável para que ninguém altere a lista por fora.
+     */
     public List<T> listar() {
-        return List.of();
+        List<T> elementos = new ArrayList<>(quantidade);
+        No<T> atual = inicio;
+
+        while (atual != null) {
+            elementos.add(atual.elemento);
+            atual = atual.proximo;
+        }
+
+        return List.copyOf(elementos);
     }
 
     /** Retorna quantos elementos estão armazenados. */
