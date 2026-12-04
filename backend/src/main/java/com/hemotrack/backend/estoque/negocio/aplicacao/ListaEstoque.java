@@ -1,6 +1,7 @@
 package com.hemotrack.backend.estoque.negocio.aplicacao;
 
 import java.util.Comparator;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -135,6 +136,10 @@ public class ListaEstoque<T> {
         }
 
         return Optional.empty();
+    }
+
+    public List<T> listar() {
+        return List.of();
     }
 
     /** Retorna quantos elementos estão armazenados. */

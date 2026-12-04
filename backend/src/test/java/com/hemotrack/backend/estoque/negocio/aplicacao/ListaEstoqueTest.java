@@ -365,6 +365,36 @@ class ListaEstoqueTest {
     }
 
     @Nested
+    @DisplayName("listar")
+    class Listar {
+
+        @Test
+        void listarDevolveEmOrdemFefo() {
+            inserirValidades(30, 10, 20);
+
+            List<Long> ids = lista.listar().stream().map(BolsaTeste::id).toList();
+
+            assertEquals(List.of(2L, 3L, 1L), ids);
+            assertEquals(3, lista.tamanho());
+        }
+
+        @Test
+        void listarDevolveCopiaQueNaoAlteraALista() {
+            inserirValidades(10, 20);
+
+            List<BolsaTeste> copia = lista.listar();
+
+            assertThrows(UnsupportedOperationException.class, () -> copia.add(bolsa(9, 5)));
+            assertEquals(2, lista.tamanho());
+        }
+
+        @Test
+        void listarListaVaziaDevolveListaVazia() {
+            assertTrue(lista.listar().isEmpty());
+        }
+    }
+
+    @Nested
     @DisplayName("limpar")
     class Limpar {
 
