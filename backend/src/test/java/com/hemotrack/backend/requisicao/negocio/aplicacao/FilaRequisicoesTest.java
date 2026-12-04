@@ -171,6 +171,33 @@ class FilaRequisicoesTest {
     }
 
     @Nested
+    @DisplayName("frente")
+    class Frente {
+
+        @Test
+        void frenteDevolveAProximaSemRemover() {
+            fila.enfileirar(requisicao(1));
+            fila.enfileirar(requisicao(2));
+
+            assertEquals(1L, fila.frente().orElseThrow().id());
+            assertEquals(2, fila.tamanho());
+            assertEquals(1L, desenfileirarId());
+            assertEquals(2L, fila.frente().orElseThrow().id());
+        }
+
+        @Test
+        void frenteDeFilaVaziaRetornaOptionalVazio() {
+            assertTrue(fila.frente().isEmpty());
+
+            fila.enfileirar(requisicao(1));
+            fila.desenfileirar();
+
+            assertTrue(fila.frente().isEmpty());
+            assertEquals(0, fila.tamanho());
+        }
+    }
+
+    @Nested
     @DisplayName("reuso e intercalação")
     class Reuso {
 

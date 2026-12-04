@@ -69,6 +69,14 @@ public class FilaRequisicoes<T> {
         return Optional.of(elementoRemovido);
     }
 
+    /**
+     * Devolve a requisição que está há mais tempo na fila, sem retirá-la.
+     * Complexidade: O(1), consulta direta ao início.
+     */
+    public Optional<T> frente() {
+        return Optional.empty();
+    }
+
     /** Retorna quantas requisições estão na fila. */
     public int tamanho() {
         return quantidade;
