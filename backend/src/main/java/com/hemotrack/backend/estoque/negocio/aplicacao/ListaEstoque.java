@@ -1,5 +1,8 @@
 package com.hemotrack.backend.estoque.negocio.aplicacao;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -30,17 +33,51 @@ public class ListaEstoque<T> {
     }
 
     /**
-     * Insere uma bolsa no início da lista, como na versão em C.
-     *
-     * @param elemento elemento a inserir
+     * Complexidade: O(n), com n = quantidade de elementos. O laço avança com
+     * anterior/atual até o primeiro elemento que o critério coloca depois do novo;
+     * no pior caso (elemento que vence por último) percorre a lista inteira, no
+     * melhor caso (lista vazia ou elemento que vence antes de todos) para no
+     * primeiro nó. O encadeamento em si é O(1).
      */
-    public void adicionar(T elemento) {
+    public void inserirOrdenado(T elemento, Comparator<? super T> criterio) {
         Objects.requireNonNull(elemento, "O elemento não pode ser nulo");
+        Objects.requireNonNull(criterio, "O critério não pode ser nulo");
 
         No<T> novoNo = new No<>(elemento);
-        novoNo.proximo = inicio;
-        inicio = novoNo;
+        No<T> anterior = null;
+        No<T> atual = inicio;
+
+        while (atual != null && criterio.compare(atual.elemento, elemento) <= 0) {
+            anterior = atual;
+            atual = atual.proximo;
+        }
+
+        novoNo.proximo = atual;
+
+        if (anterior == null) {
+            inicio = novoNo;
+        } else {
+            anterior.proximo = novoNo;
+        }
+
         quantidade++;
+    }
+
+    /**
+     * Complexidade: O(1). Como a lista está em ordem FEFO, o elemento que vence
+     * primeiro é sempre o início; o método só avança a referência inicio, sem
+     * percorrer a lista.
+     */
+    public Optional<T> removerPrimeiro() {
+        if (inicio == null) {
+            return Optional.empty();
+        }
+
+        T removido = inicio.elemento;
+        inicio = inicio.proximo;
+        quantidade--;
+
+        return Optional.of(removido);
     }
 
     /**
@@ -100,6 +137,22 @@ public class ListaEstoque<T> {
         }
 
         return Optional.empty();
+    }
+
+    /**
+     * Complexidade: O(n). Percorre a lista uma vez, do início ao fim, copiando os elementos
+     * na ordem em que estão; a cópia é imutável para que ninguém altere a lista por fora.
+     */
+    public List<T> listar() {
+        List<T> elementos = new ArrayList<>(quantidade);
+        No<T> atual = inicio;
+
+        while (atual != null) {
+            elementos.add(atual.elemento);
+            atual = atual.proximo;
+        }
+
+        return List.copyOf(elementos);
     }
 
     /** Retorna quantos elementos estão armazenados. */

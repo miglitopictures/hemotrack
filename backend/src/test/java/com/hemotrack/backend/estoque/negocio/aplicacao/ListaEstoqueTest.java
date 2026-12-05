@@ -1,12 +1,10 @@
 /*
  * >>> ONDE COLOCAR ESTE ARQUIVO <<<
  *
- *   src/test/java/com/hemotrack/backend/service/ListaEstoqueTest.java
+ *   src/test/java/com/hemotrack/backend/estoque/negocio/aplicacao/ListaEstoqueTest.java
  *
- * A pasta "service" dentro de src/test/java/com/hemotrack/backend/ ainda
- * não existe no projeto: crie-a ao lado de BackendApplicationTests.java.
- * Ela espelha src/main/java/com/hemotrack/backend/service/, onde está
- * ListaEstoque.java.
+ * Ele espelha src/main/java/com/hemotrack/backend/estoque/negocio/aplicacao/,
+ * onde está ListaEstoque.java.
  */
 package com.hemotrack.backend.estoque.negocio.aplicacao;
 
@@ -25,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,18 +32,17 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import com.hemotrack.backend.estoque.negocio.aplicacao.ListaEstoque;
-
 /**
- * Testes unitários da estrutura de dados ListaEstoque (lista encadeada).
+ * Testes unitários da estrutura de dados ListaEstoque (lista encadeada em ordem FEFO).
  * Os cenários e nomes seguem os testes em C
- * (test_estruturas.c), para mostrar que as duas versões se comportam igual.
+ * (tests/test_lista_estoque.c), para mostrar que as duas versões se comportam igual.
  */
 class ListaEstoqueTest {
 
     /*
-     * Bolsa simplificada usada só nos testes, com os mesmos campos da
-     * struct Bolsa em C. Assim o teste não depende da entidade da aplicação.
+     * Bolsa simplificada usada só nos testes, com os campos da struct Bolsa em C
+     * que os testes precisam, incluindo a validade usada na ordem FEFO.
+     * Assim o teste não depende da entidade da aplicação.
      * Se quiserem testar com a entidade real, troquem BolsaTeste por Bolsa
      * (import com.hemotrack.backend.estoque.negocio.dominio.Bolsa;),
      * ajustando os construtores e os getters (id() -> getId()).
@@ -52,19 +50,24 @@ class ListaEstoqueTest {
     static final class BolsaTeste {
         private final long id;
         private final String tipoComponente;
+        private final int validadeDias;
         private double volumeMl;
 
-        BolsaTeste(long id, String tipoComponente, double volumeMl) {
+        BolsaTeste(long id, String tipoComponente, int validadeDias, double volumeMl) {
             this.id = id;
             this.tipoComponente = tipoComponente;
+            this.validadeDias = validadeDias;
             this.volumeMl = volumeMl;
         }
 
         long id() { return id; }
         String tipoComponente() { return tipoComponente; }
+        int validadeDias() { return validadeDias; }
         double volumeMl() { return volumeMl; }
         void setVolumeMl(double volumeMl) { this.volumeMl = volumeMl; }
     }
+
+    private static final Comparator<BolsaTeste> POR_VALIDADE = Comparator.comparingInt(BolsaTeste::validadeDias);
 
     private ListaEstoque<BolsaTeste> lista;
 
@@ -73,13 +76,13 @@ class ListaEstoqueTest {
         lista = new ListaEstoque<>();
     }
 
-    private static BolsaTeste bolsa(long id) {
-        return new BolsaTeste(id, "HEMACIAS", 450.0);
+    private static BolsaTeste bolsa(long id, int validadeDias) {
+        return new BolsaTeste(id, "HEMACIAS", validadeDias, 450.0);
     }
 
-    private void adicionarIds(long... ids) {
-        for (long id : ids) {
-            lista.adicionar(bolsa(id));
+    private void inserirValidades(int... validades) {
+        for (int i = 0; i < validades.length; i++) {
+            lista.inserirOrdenado(bolsa(i + 1, validades[i]), POR_VALIDADE);
         }
     }
 
@@ -109,30 +112,100 @@ class ListaEstoqueTest {
     }
 
     @Nested
-    @DisplayName("adicionar")
-    class Adicionar {
+    @DisplayName("inserirOrdenado (FEFO)")
+    class InserirOrdenado {
 
         @Test
-        void adicionarEmListaVazia() {
-            lista.adicionar(bolsa(1));
+        void inserirEmListaVazia() {
+            lista.inserirOrdenado(bolsa(1, 10), POR_VALIDADE);
 
             assertEquals(1, lista.tamanho());
             assertFalse(lista.estaVazia());
-            assertEquals(1, lista.buscar(b -> true).orElseThrow().id());
+            assertEquals(List.of(1L), esvaziarRegistrandoOrdem());
         }
 
         @Test
-        void adicionarInsereNoInicio() {
-            adicionarIds(1, 2, 3);
+        void menorValidadeViraInicio() {
+            inserirValidades(20, 30, 5);
 
-            assertEquals(List.of(3L, 2L, 1L), esvaziarRegistrandoOrdem());
+            assertEquals(List.of(3L, 1L, 2L), esvaziarRegistrandoOrdem());
         }
 
         @Test
-        void adicionarNuloLancaExcecao() {
+        void inserirNoMeio() {
+            inserirValidades(10, 30, 20);
+
+            assertEquals(List.of(1L, 3L, 2L), esvaziarRegistrandoOrdem());
+        }
+
+        @Test
+        void inserirNoFim() {
+            inserirValidades(10, 20, 30);
+
+            assertEquals(List.of(1L, 2L, 3L), esvaziarRegistrandoOrdem());
+        }
+
+        @Test
+        void validadesIguaisMantemOrdemDeChegada() {
+            inserirValidades(15, 15, 10, 15);
+
+            assertEquals(List.of(3L, 1L, 2L, 4L), esvaziarRegistrandoOrdem());
+        }
+
+        @Test
+        void insercoesForaDeOrdemResultamOrdenadas() {
+            inserirValidades(42, 7, 19, 3, 88, 25, 1, 60, 14, 33);
+
+            assertEquals(List.of(7L, 4L, 2L, 9L, 3L, 6L, 10L, 1L, 8L, 5L), esvaziarRegistrandoOrdem());
+        }
+
+        @Test
+        void inserirNuloLancaExcecao() {
             // Em C a bolsa é passada por valor e não pode ser NULL;
             // em Java a lista rejeita null explicitamente.
-            assertThrows(NullPointerException.class, () -> lista.adicionar(null));
+            assertThrows(NullPointerException.class, () -> lista.inserirOrdenado(null, POR_VALIDADE));
+            assertEquals(0, lista.tamanho());
+        }
+
+        @Test
+        void inserirComCriterioNuloLancaExcecao() {
+            assertThrows(NullPointerException.class, () -> lista.inserirOrdenado(bolsa(1, 10), null));
+            assertEquals(0, lista.tamanho());
+        }
+    }
+
+    @Nested
+    @DisplayName("removerPrimeiro")
+    class RemoverPrimeiro {
+
+        @Test
+        void removerPrimeiroDevolveOQueVenceAntes() {
+            inserirValidades(20, 5, 12);
+
+            BolsaTeste retirada = lista.removerPrimeiro().orElseThrow();
+
+            assertEquals(2, retirada.id());
+            assertEquals(5, retirada.validadeDias());
+            assertEquals(List.of(3L, 1L), esvaziarRegistrandoOrdem());
+        }
+
+        @Test
+        void removerPrimeiroAteEsvaziar() {
+            inserirValidades(9, 3, 6);
+
+            List<Integer> ordem = new ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                ordem.add(lista.removerPrimeiro().map(BolsaTeste::validadeDias).orElse(-1));
+            }
+
+            assertEquals(List.of(3, 6, 9), ordem);
+            assertTrue(lista.estaVazia());
+            assertEquals(0, lista.tamanho());
+        }
+
+        @Test
+        void removerPrimeiroEmListaVaziaRetornaVazio() {
+            assertTrue(lista.removerPrimeiro().isEmpty());
             assertEquals(0, lista.tamanho());
         }
     }
@@ -143,18 +216,18 @@ class ListaEstoqueTest {
 
         @Test
         void buscarExistenteRetornaElemento() {
-            adicionarIds(1, 2, 3);
+            inserirValidades(10, 20, 30);
 
             Optional<BolsaTeste> encontrada = lista.buscar(b -> b.id() == 2);
 
             assertTrue(encontrada.isPresent());
             assertEquals(2, encontrada.get().id());
-            assertEquals(450.0, encontrada.get().volumeMl());
+            assertEquals(20, encontrada.get().validadeDias());
         }
 
         @Test
         void buscarInexistenteRetornaVazio() {
-            adicionarIds(1, 2);
+            inserirValidades(10, 20);
 
             assertTrue(lista.buscar(b -> b.id() == 99).isEmpty());
         }
@@ -171,18 +244,17 @@ class ListaEstoqueTest {
 
         @Test
         void buscarPorOutroCampoUsandoPredicate() {
-            lista.adicionar(new BolsaTeste(1, "HEMACIAS", 450.0));
-            lista.adicionar(new BolsaTeste(2, "PLAQUETAS", 300.0));
+            lista.inserirOrdenado(new BolsaTeste(1, "HEMACIAS", 10, 450.0), POR_VALIDADE);
+            lista.inserirOrdenado(new BolsaTeste(2, "PLAQUETAS", 20, 300.0), POR_VALIDADE);
 
-            Optional<BolsaTeste> encontrada =
-                lista.buscar(b -> b.tipoComponente().equals("PLAQUETAS"));
+            Optional<BolsaTeste> encontrada = lista.buscar(b -> b.tipoComponente().equals("PLAQUETAS"));
 
             assertEquals(2, encontrada.orElseThrow().id());
         }
 
         @Test
         void buscarNaoAlteraALista() {
-            adicionarIds(1, 2, 3);
+            inserirValidades(10, 20, 30);
 
             lista.buscar(b -> b.id() == 2);
 
@@ -194,8 +266,8 @@ class ListaEstoqueTest {
             // Diferença em relação ao C: lá, buscarBolsaPorId devolve uma
             // CÓPIA. Aqui, a lista guarda a referência, então alterar o
             // objeto encontrado altera a bolsa que está no estoque.
-            BolsaTeste original = bolsa(1);
-            lista.adicionar(original);
+            BolsaTeste original = bolsa(1, 10);
+            lista.inserirOrdenado(original, POR_VALIDADE);
 
             BolsaTeste encontrada = lista.buscar(b -> b.id() == 1).orElseThrow();
             encontrada.setVolumeMl(0.0);
@@ -210,32 +282,32 @@ class ListaEstoqueTest {
     class Remover {
 
         @Test
-        void removerPrimeiro() {
-            adicionarIds(1, 2, 3); // ordem na lista: 3, 2, 1
+        void removerDoInicio() {
+            inserirValidades(10, 20, 30);
 
-            assertEquals(3, lista.remover(b -> b.id() == 3).orElseThrow().id());
-            assertEquals(List.of(2L, 1L), esvaziarRegistrandoOrdem());
+            assertEquals(1, lista.remover(b -> b.id() == 1).orElseThrow().id());
+            assertEquals(List.of(2L, 3L), esvaziarRegistrandoOrdem());
         }
 
         @Test
         void removerDoMeio() {
-            adicionarIds(1, 2, 3);
+            inserirValidades(10, 20, 30);
 
             assertTrue(lista.remover(b -> b.id() == 2).isPresent());
-            assertEquals(List.of(3L, 1L), esvaziarRegistrandoOrdem());
+            assertEquals(List.of(1L, 3L), esvaziarRegistrandoOrdem());
         }
 
         @Test
-        void removerUltimo() {
-            adicionarIds(1, 2, 3);
+        void removerDoFim() {
+            inserirValidades(10, 20, 30);
 
-            assertTrue(lista.remover(b -> b.id() == 1).isPresent());
-            assertEquals(List.of(3L, 2L), esvaziarRegistrandoOrdem());
+            assertTrue(lista.remover(b -> b.id() == 3).isPresent());
+            assertEquals(List.of(1L, 2L), esvaziarRegistrandoOrdem());
         }
 
         @Test
         void removerUnicoDeixaListaVazia() {
-            adicionarIds(1);
+            inserirValidades(10);
 
             assertTrue(lista.remover(b -> b.id() == 1).isPresent());
             assertTrue(lista.estaVazia());
@@ -244,11 +316,11 @@ class ListaEstoqueTest {
 
         @Test
         void removerInexistenteNaoAlteraLista() {
-            adicionarIds(1, 2);
+            inserirValidades(10, 20);
 
             assertTrue(lista.remover(b -> b.id() == 99).isEmpty());
             assertEquals(2, lista.tamanho());
-            assertEquals(List.of(2L, 1L), esvaziarRegistrandoOrdem());
+            assertEquals(List.of(1L, 2L), esvaziarRegistrandoOrdem());
         }
 
         @Test
@@ -263,23 +335,62 @@ class ListaEstoqueTest {
 
         @Test
         void removerRemoveApenasOPrimeiroQueAtendeAoCriterio() {
-            lista.adicionar(new BolsaTeste(1, "PLASMA", 200.0));
-            lista.adicionar(new BolsaTeste(2, "PLASMA", 200.0)); // fica no início
+            lista.inserirOrdenado(new BolsaTeste(1, "PLASMA", 10, 200.0), POR_VALIDADE);
+            lista.inserirOrdenado(new BolsaTeste(2, "PLASMA", 20, 200.0), POR_VALIDADE);
 
-            assertEquals(2, lista.remover(b -> b.tipoComponente().equals("PLASMA"))
-                .orElseThrow().id());
+            assertEquals(1, lista.remover(b -> b.tipoComponente().equals("PLASMA")).orElseThrow().id());
             assertEquals(1, lista.tamanho());
         }
 
         @Test
         void removerTodasUmaAUma() {
-            adicionarIds(1, 2, 3, 4, 5);
+            inserirValidades(10, 20, 30, 40, 50);
 
             for (long id = 1; id <= 5; id++) {
                 final long alvo = id;
                 assertTrue(lista.remover(b -> b.id() == alvo).isPresent());
             }
             assertTrue(lista.estaVazia());
+        }
+
+        @Test
+        void removerMantemOrdemFefo() {
+            inserirValidades(40, 10, 30, 20, 50);
+
+            lista.remover(b -> b.id() == 3);
+            lista.inserirOrdenado(bolsa(6, 25), POR_VALIDADE);
+
+            assertEquals(List.of(2L, 4L, 6L, 1L, 5L), esvaziarRegistrandoOrdem());
+        }
+    }
+
+    @Nested
+    @DisplayName("listar")
+    class Listar {
+
+        @Test
+        void listarDevolveEmOrdemFefo() {
+            inserirValidades(30, 10, 20);
+
+            List<Long> ids = lista.listar().stream().map(BolsaTeste::id).toList();
+
+            assertEquals(List.of(2L, 3L, 1L), ids);
+            assertEquals(3, lista.tamanho());
+        }
+
+        @Test
+        void listarDevolveCopiaQueNaoAlteraALista() {
+            inserirValidades(10, 20);
+
+            List<BolsaTeste> copia = lista.listar();
+
+            assertThrows(UnsupportedOperationException.class, () -> copia.add(bolsa(9, 5)));
+            assertEquals(2, lista.tamanho());
+        }
+
+        @Test
+        void listarListaVaziaDevolveListaVazia() {
+            assertTrue(lista.listar().isEmpty());
         }
     }
 
@@ -289,13 +400,13 @@ class ListaEstoqueTest {
 
         @Test
         void limparEsvaziaEPermiteReuso() {
-            adicionarIds(1, 2, 3);
+            inserirValidades(10, 20, 30);
 
             lista.limpar();
             assertTrue(lista.estaVazia());
             assertTrue(lista.buscar(b -> true).isEmpty());
 
-            lista.adicionar(bolsa(10));
+            lista.inserirOrdenado(bolsa(10, 5), POR_VALIDADE);
             assertEquals(1, lista.tamanho());
         }
 
@@ -307,15 +418,28 @@ class ListaEstoqueTest {
     }
 
     @Test
-    void listaComMuitasBolsas() {
+    void listaComMuitasBolsasFicaOrdenada() {
         for (long id = 1; id <= 1000; id++) {
-            lista.adicionar(bolsa(id));
+            lista.inserirOrdenado(bolsa(id, (int) ((id * 37) % 97) + 1), POR_VALIDADE);
         }
 
         assertEquals(1000, lista.tamanho());
-        assertTrue(lista.buscar(b -> b.id() == 500).isPresent());
 
-        lista.limpar();
-        assertEquals(0, lista.tamanho());
+        int anterior = Integer.MIN_VALUE;
+        boolean ordenada = true;
+        Optional<BolsaTeste> retirada;
+        int retiradas = 0;
+        while (retiradas <= 1000 && (retirada = lista.removerPrimeiro()).isPresent()) {
+            retiradas++;
+            if (retirada.get().validadeDias() < anterior) {
+                ordenada = false;
+            }
+            anterior = retirada.get().validadeDias();
+        }
+
+        assertEquals(1000, retiradas);
+        assertTrue(ordenada);
+        assertEquals(97, anterior);
+        assertTrue(lista.estaVazia());
     }
 }
