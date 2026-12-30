@@ -1,4 +1,4 @@
-# Arquitetura do Rota Vital (U2, Parte 3: refatoração DDD)
+# Arquitetura do HemoTrack: refatoração DDD
 
 Refatoração do backend para DDD, guiada por BDD e TDD, seguindo o planejamento da Parte 2 ([`docs/arquitetura/`](./README.md): mapa de contextos, ADRs e cenários). A API, o banco e as métricas não mudaram: o frontend e a stack de observabilidade continuam funcionando sem alteração.
 

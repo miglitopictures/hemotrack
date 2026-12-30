@@ -8,7 +8,7 @@ Os números da Seção E mostram que um monolito modular atende o cenário alto:
 
 ## Decisão
 
-Nos cenários baixo e moderado, e na Parte 3, o Rota Vital continua um monolito modular com pacotes por contexto (Seção C.3), para que cada contexto possa ser extraído depois. A decomposição do [ADR 0001](0001-decomposicao.md) é o plano de destino.
+Nos cenários baixo e moderado, e na Parte 3, o HemoTrack continua um monolito modular com pacotes por contexto (Seção C.3), para que cada contexto possa ser extraído depois. A decomposição do [ADR 0001](0001-decomposicao.md) é o plano de destino.
 
 Ordem de extração: Expedição primeiro (telemetria), Indicadores em seguida (já é só leitura) e Requisição e Estoque por último, quando a saga se justificar. Só se extrai um contexto quando houver um gatilho:
 

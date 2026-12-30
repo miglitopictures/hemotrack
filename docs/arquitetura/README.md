@@ -1,8 +1,8 @@
-# Arquitetura do Rota Vital (U2, Parte 2)
+# Arquitetura do HemoTrack
 
-Artefatos do planejamento da remodelagem (DDD, três camadas, microsserviços e três cenários com orçamento). O documento completo foi entregue em PDF no Classroom.
+Planejamento da arquitetura: DDD, três camadas, decomposição em microsserviços e três cenários com orçamento. A coluna "Seção" se refere ao documento original do planejamento (Parte 2 da Unidade 2 de Infraestrutura de Software).
 
-A implementação (U2, Parte 3) está em **[`refatoracao-ddd.md`](refatoracao-ddd.md)**.
+A implementação está em **[`refatoracao-ddd.md`](refatoracao-ddd.md)**.
 
 | Arquivo | O que é | Seção |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ A implementação (U2, Parte 3) está em **[`refatoracao-ddd.md`](refatoracao-dd
 | [`diagramas/cenario-baixo.png`](diagramas/cenario-baixo.png) | Cenário baixo (piloto): 1 instância Starter, Neon Launch 0,25 CU | E.3 |
 | [`diagramas/cenario-moderado.png`](diagramas/cenario-moderado.png) | Cenário moderado (regional): 2 instâncias Standard, Neon Launch 1 CU | E.3 |
 | [`diagramas/cenario-alto.png`](diagramas/cenario-alto.png) | Cenário alto (estadual): 5 instâncias Standard, Neon Scale 2 CU | E.3 |
-| [`orcamento-rota-vital.xlsx`](orcamento-rota-vital.xlsx) | Premissas, conta da Lei de Little, preços com fonte e data, orçamento e custo por pedido | E.1 a E.4 |
+| [`orcamento-hemotrack.xlsx`](orcamento-hemotrack.xlsx) | Premissas, conta da Lei de Little, preços com fonte e data, orçamento e custo por pedido | E.1 a E.4 |
 | [`medicao/medir_w.py`](medicao/medir_w.py) | Script que mede o W da API em produção pelo Actuator | E.2 |
 | [`medicao/resultado-w.txt`](medicao/resultado-w.txt) | Medição de 18/11/2026: W = 49,5 ms em `GET /requisicoes` | E.2 |
 | [`adr/0001-decomposicao.md`](adr/0001-decomposicao.md) | Decomposição em cinco serviços com banco próprio | D.5 |
