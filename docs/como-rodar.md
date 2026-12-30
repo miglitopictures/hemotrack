@@ -598,9 +598,13 @@ a porta 8082, que o Compose não publica.
   `./mvnw spring-boot:run` de novo.
 - **Frontend com hot-reload** no modo desenvolvimento: o Vite atualiza a tela
   ao salvar.
-- **Dados ainda ilustrativos no frontend:** em Indicadores, os gráficos de
-  saídas por dia e de tempo de atendimento; no início do hemocentro, os
-  alertas. O resto das telas usa a API.
+- **Dados ainda ilustrativos no frontend:**
+  - Painel do hospital: consumo na semana e atividade recente
+  - Painel do hemocentro: total e gráfico de estoque, bolsas a vencer e alertas
+  - Indicadores: saídas por dia e tempo de atendimento
+  - Busca do cabeçalho
+
+  As solicitações, o estoque, os transportes e os demais indicadores usam a API.
 - **Deploy, pipeline e variáveis de produção** estão em [`deploy.md`](./deploy.md).
 
 ---

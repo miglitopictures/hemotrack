@@ -2,13 +2,13 @@
 
 CESAR School · Infraestrutura de Software · 2026.2 · Unidade 2
 
-Este documento detalha a entrega do desafio. O resumo das seções pedidas está no [README principal](../README.md#desafio-do-pi-container-tdd-e-deploy).
+Este documento reúne a entrega do desafio. As demais entregas estão em [`entregas.md`](./entregas.md).
 
 - **Repositório:** https://github.com/miglitopictures/hemotrack
 - **Aplicação (frontend):** https://hemotrack-nrbm.onrender.com
 - **URL pública (API):** https://hemotrack-api-3ns9.onrender.com — verificação em [`/health`](https://hemotrack-api-3ns9.onrender.com/health)
-- **Integrantes:** ver [Desenvolvido por](../README.md#desenvolvido-por)
-- **Como rodar:** ver [Jeito rápido: Docker Compose](../README.md#jeito-rápido-docker-compose)
+- **Integrantes:** ver [Equipe](../README.md#equipe)
+- **Como rodar:** ver [Jeito rápido: Docker Compose](./como-rodar.md#1-jeito-rápido-docker-compose)
 
 **Sumário:** [Testes](#testes) · [Pipeline e deploy](#pipeline-e-deploy) · [Decisões](#decisões) · [Uso de IA](#uso-de-ia)
 

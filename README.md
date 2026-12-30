@@ -1,465 +1,158 @@
-# HemoTrack - Plataforma de Distribuição de Hemocomponentes
+# HemoTrack
 
-> Projeto Integrador de Programação Orientada a Objetos (POO)  
-> CESAR School · 3º Semestre · 2026.2
+![HemoTrack](./assets/Cover_Hemotrack.png)
 
-![Logo Hemotrack](./assets/Cover_Hemotrack.png)
+Aplicação web para gestão e distribuição de hemocomponentes (bolsas de sangue) entre hemocentros e hospitais. O hospital faz o pedido; o hemocentro controla o estoque, reserva bolsas compatíveis, calcula a rota e despacha. Os dois acompanham o transporte, com alerta quando a temperatura sai da faixa da cadeia fria.
 
-## O que é o HemoTrack?
+**[Aplicação](https://hemotrack-nrbm.onrender.com)** · **[API](https://hemotrack-api-3ns9.onrender.com/health)** · **[Vídeo do sistema](https://www.youtube.com/watch?v=TF_ChrQ34rE)** · **[Documentação](#documentação)**
 
-Uma aplicação web que gerencia e distribui hemocomponentes (bolsas de sangue) entre hemocentros e hospitais. O sistema controla estoque, recebe requisições de hospitais, seleciona bolsas compatíveis (por tipo sanguíneo e validade), calcula rotas de entrega respeitando a cadeia fria, e monitora a temperatura durante o transporte.
+> A API roda em plano gratuito e dorme sem uso: o primeiro acesso pode levar até 1 minuto. Todos os dados do projeto são sintéticos.
+
+[![Tela inicial do HemoTrack](./assets/Image_Hemotrack.png)](https://hemotrack-nrbm.onrender.com)
+
+## Funcionalidades
+
+**Hospital**
+- Cria requisições com componente, tipo sanguíneo, quantidade e prioridade (HU03)
+- Acompanha o status de cada pedido e confirma o recebimento (HU04, HU08)
+
+**Hemocentro**
+- Cadastra bolsas e consulta o estoque por situação (HU02)
+- Aceita ou recusa requisições, informando o motivo da recusa (HU05)
+- Reserva bolsas compatíveis por ABO/Rh, com a validade mais próxima primeiro (HU06)
+- Planeja a rota até o hospital e despacha o lote (HU07)
+- Consulta os indicadores da operação (HU09)
+
+**Os dois perfis**
+- Cadastro da instituição, login e gestão de membros; a administração do HemoTrack aprova cada cadastro (HU01)
+- Monitoramento do transporte, com localização e temperatura simuladas (HU08)
+
+Regras e critérios de aceite em [`docs/historias.md`](./docs/historias.md).
+
+### Ciclo de uma requisição
+
+```mermaid
+flowchart LR
+  A[Pendente] --> B[Aceita]
+  A --> C[Recusada]
+  B --> D[Bolsas reservadas]
+  D --> E[Em transporte]
+  E --> F[Entregue]
+```
 
 ## Tecnologias
 
 | Camada | Stack |
-|--------|-------|
-| **Backend (API)** | Java 21, Spring Boot 4, Spring Security + JWT, H2 (dev) / Postgres (prod), OpenTelemetry (OTLP), Grafana Cloud |
-| **Frontend (Interface)** | TypeScript, React 19, TanStack Router + TanStack Query, Vite, Tailwind CSS |
-| **CI/CD** | GitHub Actions (build, testes e imagem Docker) + Render (deploy automático) |
-| **Containers** | Docker (multi-stage) + Docker Compose (Postgres + API + frontend com nginx) |
-| **Versionamento** | Git/GitHub |
-| **Docs** | Markdown |
+|---|---|
+| Backend | Java 21, Spring Boot 4, Spring Data JPA, Spring Security com JWT |
+| Frontend | TypeScript, React 19, TanStack Router e Query, Vite, Tailwind CSS |
+| Banco | PostgreSQL em produção e no Docker, H2 em desenvolvimento |
+| Testes | JUnit 5, Mockito, Cucumber |
+| Infraestrutura | Docker Compose, GitHub Actions, Render, Neon |
+| Observabilidade | Prometheus, Grafana, Loki, Tempo |
 
----
+## Como rodar
 
-## Entrega final: observabilidade
-
-A stack local agora inclui Prometheus, Grafana, Node Exporter, cAdvisor, Loki,
-Tempo, Alloy e carga sintetica, alem de banco, API e frontend.
-Veja [como executar e validar](docs/observabilidade/README.md) e o
-[guia de apresentacao para o grupo](docs/observabilidade/APRESENTACAO.md).
-Configure tambem `GRAFANA_ADMIN_PASSWORD`, `ADMIN_EMAIL` e `ADMIN_SENHA` no `.env`.
-O Actuator usa a porta interna 8082; `/actuator/**` nao e servido pela porta publica.
-
-## Arquitetura (U2, Parte 3: refatoração DDD)
-
-Backend refatorado para DDD com BDD e TDD. A API, o banco e as métricas não mudaram.
-
-- **Contextos:** um pacote por bounded context em `backend/src/main/java/com/hemotrack/backend/`: `acesso`, `estoque`, `requisicao`, `expedicao` e `indicadores` (mais `compartilhado` e `config`).
-- **Camadas:** dentro de cada contexto, `apresentacao/` (controllers e DTOs), `negocio/aplicacao/` (casos de uso e interface pública), `negocio/dominio/` (entidades, objetos de valor e regras) e `dados/` (repositórios). Nenhum contexto acessa o repositório de outro.
-- **Agregados:**
-  - `Requisicao` em [`requisicao/negocio/dominio/`](./backend/src/main/java/com/hemotrack/backend/requisicao/negocio/dominio/Requisicao.java): raiz com as invariantes I1 a I7.
-  - `Bolsa` em [`estoque/negocio/dominio/`](./backend/src/main/java/com/hemotrack/backend/estoque/negocio/dominio/Bolsa.java): reservar, despachar e entregar.
-- **Como rodar os testes:** `cd backend && ./mvnw clean verify` roda os unitários, o cenário Cucumber ([`alocar-bolsa.feature`](./backend/src/test/resources/features/alocar-bolsa.feature)) e o teste de arquitetura. O relatório do Cucumber fica em `backend/target/cucumber-report.html`.
-- **Spec (SDD):** [`specs/requisicao/alocar-bolsa-compativel/spec.md`](./specs/requisicao/alocar-bolsa-compativel/spec.md).
-- **Detalhes e diferenças em relação à Parte 2:** [`docs/arquitetura/refatoracao-ddd.md`](./docs/arquitetura/refatoracao-ddd.md). Planejamento da Parte 2: [`docs/arquitetura/`](./docs/arquitetura/).
-- **Aplicação:** https://hemotrack-nrbm.onrender.com
-- **API:** https://hemotrack-api-3ns9.onrender.com ([`/health`](https://hemotrack-api-3ns9.onrender.com/health) mostra a versão em produção)
-
-## Uso de IA (U2, Parte 3)
-
-Declarado conforme a PO-CESAR-021 (categoria Condicionado).
-
-- **Ferramenta:** Claude (Anthropic).
-- **Finalidade:** dividir a refatoração em passos pequenos, rascunhar código e testes de cada passo e revisar os diffs. As decisões de projeto foram do grupo.
-- **Como foi validado:** cada passo passou por leitura do diff, `./mvnw clean verify` local, CI verde no PR, teste de fumaça depois do deploy e conferência manual das telas no frontend.
-
-Mais detalhes em [Uso de IA](./docs/arquitetura/refatoracao-ddd.md#uso-de-ia).
-
----
-
-## Entregas
-
-### Entrega 01 — 31/08
-
-Histórias de usuário definidas, protótipo Lo-Fi no Figma e screencast publicados. **Concluída.**
-- [Protótipo Lo-Fi no Figma](https://www.figma.com/proto/o33X78ZoRifSqpQZyOuI2U/Hemotrack---Prototipo-LOFI?node-id=21-9&p=f&t=jxS6u0a4MgkJWZHt-1&scaling=min-zoom&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=21%3A9)
-
-- [Screencast navegando o protótipo (YouTube)](https://www.youtube.com/watch?v=_Mo2xrN9wh8)
-
-### Entrega 02 — 21/09
-
-Nesta entrega foram desenvolvidas as funcionalidades e os screencasts de criação de requisições e acompanhamento de status pelo hospital, no projeto HemoTrack, incluindo:
-
-#### [Screencast atualizado do sistema (YouTube)](https://www.youtube.com/watch?v=YCow7kq3mf8)
-[![Print Hemotrack](./assets/Image_Hemotrack.png)](https://www.youtube.com/watch?v=YCow7kq3mf8)
-
-* HU03 — Criar requisição de hemocomponentes: o hospital informa componente, tipo sanguíneo, quantidade e prioridade, e o sistema registra a solicitação como "Pendente"
-* HU04 — Visualizar e acompanhar requisições: o hospital vê a lista de suas próprias requisições, os detalhes de cada uma, e acompanha a mudança de status (por exemplo, de "Pendente" para "Aceita" quando o hemocentro aprova)
-
-- 📄 [Documento com as histórias](https://github.com/miglitopictures/hemotrack/blob/main/docs/historias.md)
-
-
-
-- Issue / Bug tracker:
-  <img width="1212" height="401" alt="Captura de Tela 2026-09-21 às 11 51 16" src="https://github.com/user-attachments/assets/fec3d16d-8371-4d1d-8af8-9e89f02d6f46" />
-
-
-### Entrega 03 — 19/10
-
-Nesta entrega foram implementadas as funcionalidades de cadastro e acesso à plataforma e de análise de requisições pelo hemocentro, incluindo:
-
-#### [Screencast da Entrega 03 (YouTube)](https://www.youtube.com/watch?v=iB-88JZbX7M)
-[![Alt](./assets/cadastro_e3-poo-imagem.png)](https://www.youtube.com/watch?v=iB-88JZbX7M)
-
-* HU01 — Cadastro e acesso à plataforma: o hospital ou hemocentro cadastra a instituição e o administrador, o administrador do HemoTrack aprova o cadastro e, no login, cada perfil é direcionado ao seu ambiente (hospital, hemocentro ou administração). O CNPJ é único: o cenário de CNPJ duplicado não aparece no vídeo, mas está implementado e coberto pelos testes automatizados (`CadastroServiceTest`).
-* HU05 — Analisar e aceitar ou recusar requisições: o hemocentro vê as requisições recebidas, aceita as que consegue atender ou recusa informando o motivo. O hospital acompanha a decisão: o status muda para "Aceita" (com o hemocentro responsável) ou "Recusada" (com o motivo registrado).
-
-Histórias completas: [docs/historias.md](https://github.com/miglitopictures/hemotrack/blob/main/docs/historias.md)
-
-### Entrega 04 — 09/11
-
-Nesta entrega foram implementadas as histórias restantes, que completam o ciclo da bolsa de sangue: do estoque do hemocentro até a entrega no hospital, com indicadores da operação, incluindo:
-
-#### [Screencast do sistema da Entrega 04 (YouTube)](https://www.youtube.com/watch?v=TF_ChrQ34rE)
-[![Screencast do sistema da Entrega 04](https://img.youtube.com/vi/TF_ChrQ34rE/maxresdefault.jpg)](https://www.youtube.com/watch?v=TF_ChrQ34rE)
-
-#### [Screencast da explicação do código (YouTube)](https://www.youtube.com/watch?v=ZjZrRQ9FFD0)
-[![Explicação do código da Entrega 04](https://img.youtube.com/vi/ZjZrRQ9FFD0/maxresdefault.jpg)](https://www.youtube.com/watch?v=ZjZrRQ9FFD0)
-
-#### Histórias implementadas
-
-* HU02 — Gerenciamento do estoque de hemocomponentes: o hemocentro cadastra bolsas (identificação, hemocomponente, tipo sanguíneo, datas de coleta e validade) e visualiza o estoque com o status de cada uma (Disponível, Reservada, Utilizada, Vencida). Bolsas vencidas ou reservadas não ficam disponíveis para novas requisições.
-* HU06 — Selecionar hemocomponentes compatíveis: para uma requisição aceita, o hemocentro vê só as bolsas compatíveis e disponíveis (regras ABO/Rh por hemocomponente, em `Compatibilidade.java`), ordenadas pela validade mais próxima (FEFO), e reserva a quantidade solicitada.
-* HU07 — Planejar a distribuição: com as bolsas selecionadas, o sistema apresenta a origem (hemocentro), o destino (hospital da requisição) e uma rota calculada sobre um grafo simplificado. Requisição não aceita não pode ser distribuída.
-* HU08 — Monitorar o transporte: hospital e hemocentro acompanham o status, a localização (GPS simulado) e a temperatura simulada do transporte, com alerta quando a temperatura sai do intervalo da cadeia fria. Ao registrar a entrega, o transporte é finalizado e a requisição passa para "Entregue".
-* HU09 — Visualizar indicadores da operação: painel com bolsas disponíveis, bolsas próximas do vencimento, requisições pendentes, em transporte e entregues, componentes mais solicitados e estoque por tipo sanguíneo.
-
-Histórias completas: [docs/historias.md](https://github.com/miglitopictures/hemotrack/blob/main/docs/historias.md)
-
-- Issue / Bug tracker:
-
-  ![Issue tracker da Entrega 04](./assets/print-issues-entrega-4-poo.png)
-
-
-## Como rodar na sua máquina
-
-### Jeito rápido: Docker Compose
-
-Com o [Docker](https://docs.docker.com/get-docker/) instalado, o banco (Postgres), a API e o frontend sobem com um comando, sem instalar Java nem Node:
+Com o [Docker](https://docs.docker.com/get-docker/) instalado:
 
 ```bash
 git clone https://github.com/miglitopictures/hemotrack.git
 cd hemotrack
-cp .env.example .env      # preencha POSTGRES_PASSWORD, JWT_SECRET e ADMIN_SENHA
-docker compose up -d --build
+cp .env.example .env
 ```
 
-- O build da imagem **roda todos os testes**: se algum falhar, a imagem não é gerada.
-- A API só sobe depois que o banco passa no healthcheck.
-- Conferir: `docker compose ps` (os três serviços `healthy`), a API `healthy` pelo healthcheck interno em 8082 e o sistema em `http://localhost:8081`.
-- Parar: `docker compose down` (os dados ficam no volume `dados-postgres`; `down -v` apaga).
-
-Para desenvolver (com recarregamento automático do código), siga o passo a passo completo a seguir.
-
-### Pré-requisitos (instale antes de começar)
-
-#### 1. Git
-Pra clonar o repositório.
-
-| SO | Como instalar |
-|---|---|
-| **Linux (Debian/Ubuntu)** | `sudo apt install git` |
-| **Linux (Fedora)** | `sudo dnf install git` |
-| **macOS** | `xcode-select --install` ou `brew install git` |
-| **Windows** | `winget install Git.Git` ou [git-scm.com](https://git-scm.com) |
-
-Confirme com: `git --version`
-
-#### 2. JDK 21 ou superior
-Pra rodar o backend Java.
-
-| SO | Como instalar |
-|---|---|
-| **Linux (Debian/Ubuntu)** | `sudo apt install openjdk-21-jdk` |
-| **Linux (Fedora)** | `sudo dnf install java-21-openjdk-devel` |
-| **macOS** | `brew install openjdk@21` (depois `export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"` no `~/.zshrc` ou `~/.bash_profile`) |
-| **Windows** | `winget install EclipseAdoptium.Temurin.21.JDK` ou [adoptium.net](https://adoptium.net) |
-
-Confirme com: `java -version` (deve aparecer 21 ou maior)
-
-#### 3. Node.js 20.19+ e npm
-Pra rodar o frontend React (o Vite 8 não roda em versões anteriores).
-
-| SO | Como instalar |
-|---|---|
-| **Linux/macOS** | [nvm](https://github.com/nvm-sh/nvm): `nvm install --lts`, ou `brew install node` |
-| **Windows** | `winget install OpenJS.NodeJS.LTS` ou [nodejs.org](https://nodejs.org) |
-
-Confirme com: `node --version` e `npm --version`
-
----
-
-### 1. Clone o repositório
+No `.env`, troque os valores de `POSTGRES_PASSWORD`, `JWT_SECRET` (mínimo de 32 caracteres), `ADMIN_SENHA` e `GRAFANA_ADMIN_PASSWORD`. Para começar com dados de demonstração, use também `HEMOTRACK_SEED_DADOS_SINTETICOS=true`. Depois:
 
 ```bash
-git clone https://github.com/miglitopictures/hemotrack.git
-cd hemotrack
+docker compose up -d --build web   # só o sistema: banco, API e frontend
+docker compose up -d --build       # o sistema e a stack de observabilidade
 ```
 
-### 2. Configure o `.env` do backend (obrigatório)
+O sistema abre em `http://localhost:8081` e a API responde em `http://localhost:8080`. Com os dados de demonstração, entre com a senha `demo1234`:
 
-A aplicação **não sobe** sem um segredo para assinar os tokens de login.
+| Perfil | Login |
+|---|---|
+| Hemocentro | `hemocentro@demo.hemotrack` |
+| Hospital | `hospital@demo.hemotrack` |
 
-```bash
-cp backend/.env.example backend/.env
-openssl rand -base64 48    # cole o resultado em JWT_SECRET
-```
+Para desenvolver sem Docker, configurar o primeiro acesso, testar a API ou resolver problemas, siga o [guia de execução](./docs/como-rodar.md).
 
-No mesmo arquivo, preencha também `ADMIN_EMAIL` e `ADMIN_SENHA`. São opcionais,
-mas é esse usuário que aprova os cadastros — sem ele, nenhuma instituição
-consegue operar.
+## Arquitetura
 
-O `.env` está no `.gitignore`: cada pessoa gera o seu.
+O backend é um monólito modular guiado por DDD, com um pacote por contexto:
 
-### 3. Levante o Backend (terminal 1)
+| Contexto | Responsabilidade |
+|---|---|
+| `acesso` | cadastro, login, instituições e membros |
+| `estoque` | bolsas, validade e reserva |
+| `requisicao` | pedido, aceite, recusa e alocação |
+| `expedicao` | rota, despacho, monitoramento e recebimento |
+| `indicadores` | painel da operação |
+
+Cada contexto se divide em `apresentacao`, `negocio` (`aplicacao` e `dominio`) e `dados`. Nenhum acessa o repositório de outro, e um [teste de arquitetura](./backend/src/test/java/com/hemotrack/backend/arquitetura/FronteirasEntreContextosTest.java) verifica essa regra a cada build.
+
+Mais em [refatoração DDD](./docs/arquitetura/refatoracao-ddd.md) e nas [decisões de arquitetura](./docs/arquitetura/adr/).
+
+## Testes e deploy
 
 ```bash
 cd backend
-./mvnw spring-boot:run    # macOS/Linux
-mvnw.cmd spring-boot:run  # Windows
+./mvnw clean verify
 ```
 
-**Esperado:** `Started BackendApplication in X seconds`, e o backend em
-`http://localhost:8080`. Deixe o terminal aberto.
+O comando roda os testes de domínio, aplicação, integração, aceitação, BDD e arquitetura. O frontend ainda não tem testes automatizados.
 
-### 4. Levante o Frontend (terminal 2)
+No GitHub Actions, cada pull request passa pelos testes, pelo build do frontend e pelo build da imagem Docker. O merge na `main` publica no Render e termina com um teste de fumaça na API em produção. Detalhes em [`docs/deploy.md`](./docs/deploy.md).
 
-```bash
-cd frontend
-npm install  # primeira vez só
-npm run dev
-```
+## Observabilidade
 
-**Esperado:** `Local: http://localhost:8081/`. Deixe o terminal aberto.
+O Compose completo reúne métricas, logs e traces do backend no Grafana, em `http://localhost:3000`, com dashboards da aplicação e da infraestrutura. Veja o [guia de observabilidade](./docs/observabilidade/README.md).
 
-### 5. Crie uma conta e aprove
+## Estrutura do repositório
 
-O sistema exige login, e toda instituição nova nasce pendente de aprovação.
-
-1. Em `http://localhost:8081/cadastro`, cadastre um hospital ou hemocentro.
-   Você entra automaticamente e cai na tela **Cadastro em análise**.
-2. Numa janela anônima, entre em `/login` com o `ADMIN_EMAIL` e `ADMIN_SENHA`
-   do seu `.env`. Você cai em **/admin** — clique em **Aprovar**.
-3. Volte à primeira janela e clique em **Verificar novamente**. O painel abre.
-
-Cadastre **um hospital e um hemocentro** para ver os dois lados do sistema.
-
-### Dados de demonstração (opcional)
-
-Para não começar com o sistema vazio (indicadores, transportes, requisições em todas as etapas), suba o backend com o seed de dados sintéticos:
-
-```bash
-cd backend
-./mvnw spring-boot:run -Dspring-boot.run.arguments=--hemotrack.seed.dados-sinteticos=true
-```
-
-Cria 5 instituições já aprovadas, 80 bolsas e 20 requisições (abertas, aceitas, alocadas, 2 em transporte saindo de Recife, entregues e recusadas). Rodar de novo não duplica nada. Logins, todos com a senha `demo1234`:
-
-| Login | Instituição |
+| Pasta | Conteúdo |
 |---|---|
-| `hemocentro@demo.hemotrack` | Hemocentro Capibaribe (Recife) |
-| `hemocentro.agreste@demo.hemotrack` | Hemocentro do Agreste (Caruaru) |
-| `hospital@demo.hemotrack` | Hospital Mar Azul (Olinda) |
-| `hospital.garanhuns@demo.hemotrack` | Hospital Regional Serra Verde (Garanhuns) |
-| `hospital.petrolina@demo.hemotrack` | Hospital do Sertao (Petrolina) |
+| [`backend/`](./backend/) | API REST em Java e Spring Boot |
+| [`frontend/`](./frontend/) | interface em React e TypeScript |
+| [`docs/`](./docs/) | documentação, relatórios e evidências |
+| [`specs/`](./specs/) | especificações que originam os cenários BDD |
+| [`estruturas-dominio-c/`](./estruturas-dominio-c/) | estruturas de dados e algoritmos do domínio em C |
+| [`estatistica/`](./estatistica/) | dados sintéticos e análise estatística |
+| `grafana/`, `loki/`, `prometheus/`, `tempo/` | configuração da observabilidade |
+| [`scripts/`](./scripts/) | carga sintética e verificação da observabilidade |
 
-Desligado por padrão e nunca ligado no Render. Com Docker Compose, coloque `HEMOTRACK_SEED_DADOS_SINTETICOS=true` no `.env` da raiz antes do `docker compose up`.
+## Documentação
 
-### 6. Parar a aplicação
+| Documento | Conteúdo |
+|---|---|
+| [Guia de execução](./docs/como-rodar.md) | instalação, primeiro acesso, testes e problemas comuns |
+| [Histórias de usuário](./docs/historias.md) | regras e critérios de aceite, HU01 a HU09 |
+| [Contrato da API](./docs/api/contrato-api.md) | rotas, formatos e erros |
+| [Modelo de domínio](./docs/api/dominio.md) | entidades e enums |
+| [Arquitetura](./docs/arquitetura/README.md) | mapa de contextos, ADRs, cenários e orçamento |
+| [Deploy](./docs/deploy.md) | CI/CD, Render, Neon e variáveis de ambiente |
+| [Observabilidade](./docs/observabilidade/README.md) | métricas, logs e traces |
+| [Entregas acadêmicas](./docs/entregas.md) | vídeos, relatórios e evidências por disciplina |
 
-`Ctrl+C` em cada terminal.
+## Equipe
 
-> Guia detalhado, roteiro de testes da API e banco H2 em
-> [`docs/como-rodar.md`](./docs/como-rodar.md).
-
----
-
-## Estrutura do projeto
-
-```
-hemotrack/
-├── .github/workflows/ci.yml   ← esteira: testes, build, imagem e deploy
-├── backend/                    ← API REST em Java/Spring Boot
-│   ├── src/main/java/         ← código-fonte, um pacote por bounded context (ver Arquitetura)
-│   ├── src/test/java/         ← testes (domínio, aplicação, BDD, aceitação, arquitetura)
-│   ├── src/test/resources/features/ ← cenários Gherkin (Cucumber)
-│   ├── Dockerfile             ← imagem da API (multi-stage, roda os testes no build)
-│   ├── pom.xml                ← dependências Maven
-│   └── mvnw / mvnw.cmd        ← Maven (não instale, usa esse)
-├── frontend/                   ← Interface em React/TypeScript/Vite (SPA)
-│   ├── src/
-│   ├── Dockerfile, nginx.conf ← imagem do frontend (build do Vite servido pelo nginx)
-│   ├── package.json           ← dependências npm
-│   └── vite.config.ts         ← configuração do Vite
-├── specs/                      ← specs (SDD) que originam os cenários BDD
-├── docs/                       ← Documentação
-│   ├── arquitetura/           ← planejamento DDD da U2 (mapa de contextos, ADRs, cenários)
-│   ├── como-rodar.md          ← guia completo de execução e testes
-│   ├── historias.md           ← histórias de usuário (HU01-HU09)
-│   ├── api/                   ← contrato da API e modelo de domínio
-│   ├── deploy.md              ← CI/CD, Render e variáveis de ambiente
-│   ├── desafio-pi.md          ← entrega do Desafio do PI (testes, pipeline, decisões)
-│   ├── evidencias/            ← prints das entregas (E1 a E3 e U2 Parte 3)
-│   ├── telemetria.md          ← métricas via OpenTelemetry + Grafana Cloud
-│   └── notas/                 ← notas de design
-├── compose.yaml                ← Postgres + API + frontend com um comando
-├── .env.example                ← modelo das variáveis do Compose
-└── README.md                   ← você está aqui
-```
-
----
-
-## Histórias de Usuário (Funcionalidades)
-
-| # | Descrição | Status |
-|---|-----------|--------|
-| HU01 | Cadastro e login de instituição | Pronto |
-| HU02 | Gerenciar estoque de hemocomponentes | Pronto |
-| HU03 | Criar requisição de sangue | Pronto |
-| HU04 | Visualizar e acompanhar requisições | Pronto |
-| HU05 | Aceitar ou recusar requisições | Pronto |
-| HU06 | Selecionar bolsas compatíveis | Pronto |
-| HU07 | Planejar rota de distribuição | Pronto |
-| HU08 | Monitorar transporte em tempo real | Pronto |
-| HU09 | Dashboard de indicadores | Pronto |
-
-Ver detalhes completos em [`docs/historias.md`](./docs/historias.md).
-
----
-
-## Dúvidas comuns
-
-### `permission denied while trying to connect to the docker API` (Linux)
-Seu usuário não está no grupo `docker`:
-```bash
-sudo usermod -aG docker $USER
-newgrp docker
-```
-
-### A aplicação não abre no navegador
-Confirme que:
-- Backend está rodando (`Started BackendApplication` no terminal 1)
-- Frontend está rodando (você vê `VITE v8.X.X ready in XXX ms` no terminal 2)
-- Abra exatamente `http://localhost:8081/` (não é `localhost:8080`)
-- Se ficar branco ou der erro 404, aguarde alguns segundos e recarregue (F5)
-
-### Aparecem erros de CORS
-O CORS está configurado no backend (`config/WebConfig.java`). As origens liberadas vêm da variável `CORS_ALLOWED_ORIGINS` (separadas por vírgula); sem ela, valem `localhost:8081`, `5173` e `3000`. Se o frontend rodou em outra porta, o CORS bloqueia.
-
-### Backend não sobe: `Could not resolve placeholder 'JWT_SECRET'`
-Falta o `backend/.env`, ou ele está sem a variável. Volte ao passo 2 — a
-aplicação não sobe sem um segredo para assinar os tokens.
-
-### Não consigo aprovar nenhuma instituição
-O usuário que aprova é criado na **primeira subida** em que `ADMIN_EMAIL` e
-`ADMIN_SENHA` existam no `.env`. Procure no log da subida por
-`ADMIN_SISTEMA criado para ...`. Se aparecer o aviso de que as variáveis não
-foram configuradas, preencha e reinicie.
-
-### Backend não compila
-Confirme que:
-- `java -version` mostra 21 ou maior
-- Você está dentro da pasta `backend/` quando roda `./mvnw spring-boot:run`
-- Primeira execução demora (baixa dependências da internet)
-
-### "mvnw: Permission denied" (macOS/Linux)
-Rode:
-```bash
-chmod +x mvnw
-./mvnw spring-boot:run
-```
-
-### Frontend não instala dependências
-Se `npm install` der erro:
-```bash
-rm -rf node_modules package-lock.json
-npm install
-```
-
-### Frontend fica branco ou não carrega
-O Vite leva alguns segundos no build inicial. Aguarde e recarregue (F5). Se continuar branco, abra o DevTools (F12) e veja a aba Console.
-
-### Caí no login e não consigo entrar em nenhum painel
-É o comportamento esperado: `/hospital` e `/hemocentro` exigem sessão, e a instituição precisa estar aprovada. Siga o passo 5 do guia acima.
-
----
-
-## Testando a API
-
-Use **Insomnia** ou **Postman** (o processo é o mesmo) ou **`curl`**. Só
-`POST /auth/login` e `POST /instituicoes` são públicas; o resto responde `401`
-sem token.
-
-**1. Obtenha um token:**
-
-```bash
-curl -X POST http://localhost:8080/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email": "seu@email.com", "senha": "suasenha"}'
-```
-
-Resposta: `{ "token": "eyJ...", "expiraEm": "..." }`.
-
-**2. Mande o token nas demais chamadas.** No Insomnia/Postman, aba
-**Auth**/**Authorization** → **Bearer Token**. No `curl`:
-
-```bash
-curl http://localhost:8080/auth/me -H "Authorization: Bearer eyJ..."
-```
-
-O token vale 8 horas. Os erros saem em `application/problem+json`, com `type`,
-`title` e `detail` — a lista completa está no
-[contrato da API](./docs/api/contrato-api.md).
-
-O roteiro completo (cadastro → login → bloqueio → aprovação, com o status
-esperado de cada chamada) e a configuração passo a passo do Insomnia/Postman
-estão em [`docs/como-rodar.md`](./docs/como-rodar.md#4-testar-a-api).
-
----
-
-## Desafio do PI: Container, TDD e Deploy
-
-Entrega da disciplina de Infraestrutura de Software (Unidade 2). Detalhes completos, story map, tabela de decisões e evidências em **[`docs/desafio-pi.md`](./docs/desafio-pi.md)**.
-
-- **Aplicação (frontend):** https://hemotrack-nrbm.onrender.com
-- **URL pública (API):** https://hemotrack-api-3ns9.onrender.com — verificação em [`/health`](https://hemotrack-api-3ns9.onrender.com/health)
-- **Evidências:** [`docs/evidencias/`](./docs/evidencias/)
-
-### Integrantes
-
-Ver [Desenvolvido por](#desenvolvido-por).
-
-### Como rodar
-
-`docker compose up -d --build` sobe Postgres, API e frontend do zero. Ver [Jeito rápido: Docker Compose](#jeito-rápido-docker-compose).
-
-### Testes
-
-`cd backend && ./mvnw test`. Três níveis: **unitário** (JUnit 5 + Mockito, regras de cada service), **integração** (Spring + H2 em memória: gravação via `@Transactional` e constraint de CNPJ) e **aceitação** (HTTP real, um cenário Dado/Quando/Então por história: HU01, HU03 e HU05). Três regras novas foram feitas com TDD, com commits `test:` antes de `feat:`. Story map, tarefas e o que ficou sem teste: [Testes](./docs/desafio-pi.md#testes).
-
-### Pipeline e deploy
-
-GitHub Actions: **build -> testes -> imagem Docker -> deploy no Render** (API e frontend). O deploy só roda em push na `main` com tudo verde; a `main` é protegida (GitHub Flow: PR com checks obrigatórios). Segredos no GitHub Secrets e nas variáveis do Render. Rollback pelo painel do Render ou com `git revert`. Ver [Pipeline e deploy](./docs/desafio-pi.md#pipeline-e-deploy) e [`docs/deploy.md`](./docs/deploy.md).
-
-### Decisões
-
-Imagem base, multi-stage, volume, rede do Compose, fluxo de branch, CI/CD, provedor e segredos: [tabela de decisões](./docs/desafio-pi.md#decisões).
-
-### Uso de IA
-
-Claude (Anthropic) usado e declarado; a IA rascunhou, o grupo executou, revisou e assina. Prompts principais e como validamos: [Uso de IA](./docs/desafio-pi.md#uso-de-ia).
-
----
-
-## Desenvolvido por
-
-| Nome completo | E-mail (CESAR School) | Papel |
+| Nome | GitHub | Contribuições |
 |---|---|---|
-| Lucas Bonfim Gomes | lbg2@cesar.school | Integrante |
-| Lucas Moreira de Carvalho | lmc4@cesar.school | Integrante |
-| Lucas Guilherme Pinheiro Valença Barbosa  | lgpvb@cesar.school | Integrante |
-| Raysa Costa Queiroz | rcq@cesar.school | Integrante |
-| Rodrigo Morais Silvestri de Castro Montenegro | rmscm@cesar.school | Integrante |
-| Pablo Tamborini Nogueira | ptn@cesar.school | Líder Técnico |
-| Miguel Duarte de Barros | mdb@cesar.school | Integrante |
-| Gabriel Cavalcante Barros de Oliveira  | gcbo@cesar.school | Integrante |
----
+| Gabriel Cavalcante Barros de Oliveira | [@gabriel0livr](https://github.com/gabriel0livr) | Primeira versão da interface em React e integração com a API; stack de observabilidade |
+| Lucas Bonfim Gomes | [@l-bonfim](https://github.com/l-bonfim) | Algoritmos do domínio em C e Java, com testes: estoque FEFO, índice hash, compatibilidade por matriz, rota pelo vizinho mais próximo, histórico e alocação integrada |
+| Lucas Guilherme Pinheiro Valença Barbosa | [@LucasGuilhermeValenca](https://github.com/LucasGuilhermeValenca) | Processamento paralelo: cruzamento de requisições com estoque, benchmark e relatório |
+| Lucas Moreira de Carvalho | [@J4keless](https://github.com/J4keless) | Estatística: dados sintéticos, medidas descritivas, painel de indicadores e relatório |
+| Miguel Duarte de Barros | [@miglitopictures](https://github.com/miglitopictures) | Backend das histórias HU01 a HU09 e ligação das telas à API; contrato da API; testes; containers, pipeline e produção; arquitetura e refatoração DDD |
+| Pablo Tamborini Nogueira | [@PTN81](https://github.com/PTN81) | Líder técnico; documentação das rotas de transportes e indicadores no contrato da API |
+| Raysa Costa Queiroz | [@raysacq](https://github.com/raysacq) | Primeira versão das estruturas de dados: lista de estoque e fila de requisições em C e Java, grafo com Dijkstra em Java |
+| Rodrigo Morais Silvestri de Castro Montenegro | [@rodrigomscmontenegro](https://github.com/rodrigomscmontenegro) | Primeiro deploy em produção, com Docker e Neon, deploy automático na esteira e sua documentação; cenários e orçamento da arquitetura |
 
-## Próximas etapas
+Projeto Integrador do 3º período de Análise e Desenvolvimento de Sistemas, CESAR School, 2026.2.
 
-- Estoque: descarte de bolsa (`PATCH`), filtros e paginação
-- Calcular no back os gráficos ainda ilustrativos dos Indicadores (saídas por dia, tempo de atendimento)
-- Gravar o veículo escolhido no despacho (hoje só aparece no front)
+## Uso de IA
 
-Para detalhes de cada história, ver [`docs/historias.md`](./docs/historias.md).
+A IA fez parte do nosso processo de trabalho, com incentivo da instituição e uso declarado conforme a PO-CESAR-021. Cada integrante escolheu suas ferramentas e respondeu pelo que entregou. Usamos Claude, Gemini, DeepSeek, Microsoft Copilot e NotebookLM, entre outras, em pesquisa, planejamento, código, testes e documentação.
+
+Parte do código foi escrita à mão, e as decisões de projeto foram do grupo. As mudanças passaram por revisão de código e, no backend, por testes automatizados, com TDD em várias das regras de negócio.
+
+Duas entregas detalham como a IA foi usada: [container, TDD e deploy](./docs/desafio-pi.md#uso-de-ia) e [refatoração DDD](./docs/arquitetura/refatoracao-ddd.md#uso-de-ia).

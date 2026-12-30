@@ -42,7 +42,7 @@ Roda sempre (push ou PR):
 ### Job `build-frontend`
 Roda sempre (push ou PR), em paralelo ao `build-and-test`:
 1. Instala o Node e as dependências exatas do `package-lock.json` (`npm ci`)
-2. Roda `npm run build`: compila o TypeScript e gera o bundle; erro de tipo quebra o job
+2. Roda `npm run build`: gera o bundle com o Vite; erro de sintaxe ou de import quebra o job. O Vite não checa tipos
 
 ### Job `docker-image`
 Roda depois do `build-and-test`:
@@ -190,4 +190,4 @@ A `main` exige pull request com os checks `build-and-test`, `build-frontend` e `
 | CORS | padrão: `localhost:8081`, `5173`, `3000` | `CORS_ALLOWED_ORIGINS` com a URL do frontend |
 | Como rodar | `./mvnw spring-boot:run` | `--spring.profiles.active=prod`, automático via Docker |
 
-Instruções completas de execução local já estão na seção ["Como rodar na sua máquina"](../README.md#como-rodar-na-sua-máquina) do README principal.
+Instruções completas de execução local em [`como-rodar.md`](./como-rodar.md).
