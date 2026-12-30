@@ -32,14 +32,19 @@ Nos dois casos, o sistema abre em `http://localhost:8081` e a API responde em
 6. [Conferir o banco](#6-conferir-o-banco)
 7. [Telemetria](#7-telemetria-opcional)
 8. [Observações](#8-observações)
+9. [Problemas comuns](#9-problemas-comuns)
 
 ---
 
 ## 1. Jeito rápido: Docker Compose
 
-Sobe três containers: o banco (`db`, Postgres 16), a API (`api`, Spring Boot) e
-o frontend (`web`, o build do React servido pelo nginx). Não precisa instalar
-Java nem Node.
+Sobe o sistema e a stack de observabilidade, sem instalar Java nem Node:
+
+- **Sistema:** o banco (`db`, Postgres 16), a API (`api`, Spring Boot) e o
+  frontend (`web`, o build do React servido pelo nginx).
+- **Observabilidade:** Grafana, Prometheus, Loki, Tempo, Alloy, Node Exporter,
+  cAdvisor e um gerador de carga sintética (`carga`). Detalhes em
+  [`observabilidade/README.md`](./observabilidade/README.md).
 
 ### 1.1 Instalar o Docker
 
@@ -50,13 +55,7 @@ Java nem Node.
 
 Confira com `docker compose version`.
 
-No Linux, se aparecer `permission denied while trying to connect to the docker
-API`, seu usuário não está no grupo `docker`:
-
-```bash
-sudo usermod -aG docker $USER
-newgrp docker
-```
+No Linux, se aparecer `permission denied`, veja [Problemas comuns](#9-problemas-comuns).
 
 ### 1.2 Configurar e subir
 
@@ -73,7 +72,10 @@ No `.env`, preencha:
 |---|---|---|
 | `POSTGRES_PASSWORD` | sim | qualquer senha; é a do banco que roda no container |
 | `JWT_SECRET` | sim | o resultado do `openssl` (mínimo de 32 caracteres) |
-| `ADMIN_EMAIL`, `ADMIN_SENHA` | não, mas você vai querer | o usuário que aprova cadastros (ver [seção 3](#3-usar-a-aplicação-pela-primeira-vez)) |
+| `ADMIN_EMAIL`, `ADMIN_SENHA` | sim | o usuário que aprova cadastros (ver [seção 3](#3-usar-a-aplicação-pela-primeira-vez)); a carga sintética também usa |
+| `GRAFANA_ADMIN_PASSWORD` | sim | senha do Grafana local, diferente de `admin` |
+| `GRAFANA_ADMIN_USER` | não | usuário do Grafana (padrão: `admin`) |
+| `HEMOTRACK_SEED_DADOS_SINTETICOS` | não | `true` para subir com [dados de demonstração](#dados-de-demonstração-opcional) |
 
 O Compose se recusa a subir se faltar uma variável obrigatória, e diz qual.
 O `.env` está no `.gitignore`: cada pessoa gera o seu.
@@ -86,18 +88,28 @@ O primeiro build leva alguns minutos: ele baixa as dependências, compila e
 **roda todos os testes do backend**. Se algum teste falhar, a imagem não é
 gerada e nada sobe.
 
+Para subir só o sistema, sem a observabilidade:
+
+```bash
+docker compose up -d --build web
+```
+
+O Compose sobe junto o `db` e a `api`, dos quais o `web` depende. As variáveis
+obrigatórias continuam as mesmas.
+
 ### 1.3 Conferir
 
 ```bash
 docker compose ps
 ```
 
-Os três serviços devem aparecer como `healthy`. Eles sobem em ordem, cada um
-esperando o healthcheck do anterior: `db`, depois `api`, depois `web`. Pode
-levar até um minuto.
+`db`, `api` e `web` devem aparecer como `healthy`. Eles sobem em ordem, cada um
+esperando o healthcheck do anterior. Pode levar até um minuto. Os serviços de
+observabilidade aparecem só como em execução.
 
 - Sistema: `http://localhost:8081`
-- API: `http://localhost:8080/actuator/health` deve responder `{"status":"UP"}`
+- API: `http://localhost:8080/health` deve responder com `"status":"UP"`
+- Grafana: `http://localhost:3000`, com o usuário e a senha do `.env`
 
 ### 1.4 No dia a dia
 
@@ -261,12 +273,41 @@ abre (de hospital ou de hemocentro, conforme o tipo cadastrado). Não precisa
 sair e entrar de novo: o status da instituição é lido do banco a cada
 requisição, não do token.
 
-**4. Use o sistema.** No painel do hospital dá para criar requisições e
-acompanhar o status; no do hemocentro, aceitar ou recusar as requisições
-recebidas (a escolha das bolsas ao aceitar ainda é só visual). O admin da instituição também gerencia os membros (operadores).
+**4. Use o sistema.** No painel do hospital dá para criar requisições,
+acompanhar o status e o transporte e confirmar o recebimento. No do hemocentro,
+cadastrar bolsas, aceitar ou recusar requisições, reservar bolsas compatíveis,
+planejar a rota e despachar. O admin da instituição também gerencia os membros
+(operadores).
 
 Para ver os dois lados, cadastre **um hospital e um hemocentro** e aprove os
 dois.
+
+### Dados de demonstração (opcional)
+
+Para não começar com o sistema vazio, suba com o seed de dados sintéticos. Ele
+cria 5 instituições já aprovadas, 80 bolsas e 20 requisições em todas as
+etapas. Rodar de novo não duplica nada.
+
+- **Docker Compose:** `HEMOTRACK_SEED_DADOS_SINTETICOS=true` no `.env` da raiz,
+  antes do `docker compose up`.
+- **Modo desenvolvimento:**
+
+  ```bash
+  cd backend
+  ./mvnw spring-boot:run -Dspring-boot.run.arguments=--hemotrack.seed.dados-sinteticos=true
+  ```
+
+Todos os logins usam a senha `demo1234`:
+
+| Login | Instituição |
+|---|---|
+| `hemocentro@demo.hemotrack` | Hemocentro Capibaribe (Recife) |
+| `hemocentro.agreste@demo.hemotrack` | Hemocentro do Agreste (Caruaru) |
+| `hospital@demo.hemotrack` | Hospital Mar Azul (Olinda) |
+| `hospital.garanhuns@demo.hemotrack` | Hospital Regional Serra Verde (Garanhuns) |
+| `hospital.petrolina@demo.hemotrack` | Hospital do Sertao (Petrolina) |
+
+O seed vem desligado e nunca deve ser ligado em produção.
 
 ---
 
@@ -277,8 +318,9 @@ a versão publicada, troque pela URL da API em produção.
 
 ### Como a autenticação funciona
 
-Só duas rotas são públicas: `POST /auth/login` e `POST /instituicoes` (o
-cadastro). Todo o resto exige o header:
+Da API de negócio, só duas rotas são públicas: `POST /auth/login` e
+`POST /instituicoes` (o cadastro). `GET /health` também responde sem token. Todo
+o resto exige o header:
 
 ```
 Authorization: Bearer <token>
@@ -465,13 +507,17 @@ Precisa do JDK 21 (não do Docker):
 cd backend
 ./mvnw test                                  # todos
 ./mvnw test -Dtest=RequisicaoServiceTest     # uma classe
+./mvnw clean verify                          # o mesmo comando do CI
 ```
 
 | Nível | Onde | O que cobre |
 |---|---|---|
-| Unitário | `service/*Test`, `config/InstituicaoAprovadaTest` | regras de cada service, com os repositórios mockados (Mockito) |
+| Domínio | `<contexto>/negocio/dominio/*Test` | entidades, objetos de valor e regras, sem Spring |
+| Aplicação | `<contexto>/negocio/aplicacao/*Test` | casos de uso, com os repositórios simulados (Mockito), e estruturas de dados |
 | Integração | `integracao/InstituicaoIntegracaoTest` | service + repositório + H2 em memória |
-| Aceitação | `aceitacao/HistoriasAceitacaoTest` | um cenário por história (HU01, HU03, HU05) via HTTP real |
+| Aceitação | `aceitacao/HistoriasAceitacaoTest` | cenários por história, via HTTP real |
+| BDD | `bdd/` e `src/test/resources/features/` | cenários em Gherkin, com Cucumber; relatório em `backend/target/cucumber-report.html` |
+| Arquitetura | `arquitetura/FronteirasEntreContextosTest` | nenhum contexto acessa o repositório de outro |
 
 Os testes de integração e aceitação sobem o Spring com um H2 em memória
 próprio: não usam nem alteram o banco do modo desenvolvimento nem o do
@@ -535,11 +581,13 @@ SELECT * FROM REQUISICOES;
 O backend pode enviar métricas ao Grafana Cloud. Vem desligado: sem configurar
 nada, tudo acima funciona igual. No modo desenvolvimento, para ligar, preencha
 as variáveis `GRAFANA_*` no `backend/.env` (peça o token ao Miguel) e reinicie.
-No Compose, a telemetria fica sempre desligada. Passo a passo, queries e
+No Compose, o envio ao Grafana Cloud fica
+sempre desligado: as métricas vão para o Prometheus e o Grafana locais. Passo a passo, queries e
 problemas comuns em [`telemetria.md`](./telemetria.md).
 
 Sem Grafana, as métricas continuam visíveis localmente em
-`http://localhost:8080/actuator/metrics`.
+`http://localhost:8082/actuator/metrics` no modo desenvolvimento. O Actuator usa
+a porta 8082, que o Compose não publica.
 
 ---
 
@@ -550,9 +598,70 @@ Sem Grafana, as métricas continuam visíveis localmente em
   `./mvnw spring-boot:run` de novo.
 - **Frontend com hot-reload** no modo desenvolvimento: o Vite atualiza a tela
   ao salvar.
-- **Parte das telas ainda é mockada.** O frontend fala de verdade com o backend
-  no cadastro, no login, na aprovação (`/admin`), nos membros e nas
-  solicitações (`/requisicoes`). Estoque, Transportes e Indicadores seguem com
-  dados fictícios até o backend implementar essas rotas (comentários
-  `TODO(back)` em `frontend/src/lib/api.ts`).
+- **Dados ainda ilustrativos no frontend:** em Indicadores, os gráficos de
+  saídas por dia e de tempo de atendimento; no início do hemocentro, os
+  alertas. O resto das telas usa a API.
 - **Deploy, pipeline e variáveis de produção** estão em [`deploy.md`](./deploy.md).
+
+---
+
+## 9. Problemas comuns
+
+### `permission denied while trying to connect to the docker API` (Linux)
+
+Seu usuário não está no grupo `docker`:
+
+```bash
+sudo usermod -aG docker $USER
+newgrp docker
+```
+
+### O backend não sobe: `Could not resolve placeholder 'JWT_SECRET'`
+
+Falta o `backend/.env`, ou ele está sem a variável. Veja a
+[seção 2.2](#22-criar-o-backendenv-obrigatório).
+
+### O backend não compila
+
+- `java -version` precisa mostrar 21 ou mais.
+- Rode `./mvnw` de dentro da pasta `backend/`.
+- A primeira execução precisa de internet para baixar as dependências.
+
+### `mvnw: Permission denied` (Linux/macOS)
+
+```bash
+chmod +x mvnw
+```
+
+### O frontend não instala as dependências
+
+Confira se o Node é 20.19 ou superior e reinstale:
+
+```bash
+rm -rf node_modules
+npm ci
+```
+
+### A aplicação não abre ou fica em branco
+
+- O endereço do sistema é `http://localhost:8081`, não `8080` (a API).
+- Confira se os dois terminais seguem rodando: `Started BackendApplication` no
+  backend e `VITE ... ready` no frontend.
+- Recarregue depois de alguns segundos. Se continuar em branco, veja a aba
+  Console do navegador (F12).
+
+### Erros de CORS
+
+O backend libera `localhost:8081`, `5173` e `3000`. Se o frontend subiu em outra
+porta, defina `CORS_ALLOWED_ORIGINS` com as origens separadas por vírgula.
+
+### Não consigo aprovar nenhuma instituição
+
+O usuário que aprova só é criado numa subida em que `ADMIN_EMAIL` e
+`ADMIN_SENHA` existam no `.env`. Procure no log por `ADMIN_SISTEMA criado para`.
+Se aparecer o aviso de variáveis não configuradas, preencha e reinicie.
+
+### O login funciona, mas o painel não abre
+
+Os painéis exigem sessão e instituição aprovada. Siga a
+[seção 3](#3-usar-a-aplicação-pela-primeira-vez).
