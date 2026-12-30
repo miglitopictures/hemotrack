@@ -44,7 +44,7 @@ Sobe o sistema e a stack de observabilidade, sem instalar Java nem Node:
   frontend (`web`, o build do React servido pelo nginx).
 - **Observabilidade:** Grafana, Prometheus, Loki, Tempo, Alloy, Node Exporter,
   cAdvisor e um gerador de carga sintética (`carga`). Detalhes em
-  [`observabilidade/README.md`](./observabilidade/README.md).
+  [`observabilidade.md`](./observabilidade.md).
 
 ### 1.1 Instalar o Docker
 
@@ -525,7 +525,7 @@ Compose.
 
 Os mesmos testes rodam a cada push e pull request no GitHub Actions e dentro do
 build da imagem Docker. Story map, ciclos de TDD e o que ficou sem teste estão
-em [`desafio-pi.md`](./desafio-pi.md#testes).
+em [`container-tdd-deploy.md`](./entregas/infraestrutura-de-software/container-tdd-deploy.md#testes).
 
 ---
 

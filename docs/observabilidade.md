@@ -157,13 +157,13 @@ Para parar so o acesso publico: `docker compose --profile remoto stop tunnel`.
 
 Capturas devem mostrar data/hora e dados reais: Compose ps; endpoint Prometheus;
 Status -> Targets; consulta PromQL; os dois dashboards; Loki; trace com spans;
-navegacao log -> trace; acesso Viewer. Salve em `docs/evidencias/observabilidade/`.
+navegacao log -> trace; acesso Viewer. Salve em `docs/entregas/infraestrutura-de-comunicacao/evidencias/`.
 Nao confunda os prints E1/E2/E3 de outra disciplina com estas evidencias.
 
 O PDF final precisa de capa/equipe, descricao, diagrama, tabela de metricas,
 evidencias, URL/Viewer/periodo e meia pagina de dificuldades/licoes. O relatorio
 publico nao inclui senhas. A copia para Classroom pode incluir as credenciais.
-O guia `APRESENTACAO.md` traz a ordem da demonstracao e falas para o grupo.
+O guia `guia-apresentacao.md` traz a ordem da demonstracao e falas para o grupo.
 
 `docker compose stop` pausa o ambiente; `docker compose up -d` retoma.
 `docker compose down` remove containers e rede, mas preserva dados. Evite `down -v`:
@@ -196,8 +196,8 @@ nao modifica automaticamente o painel do Render nem seus segredos.
 
 ## Documentos para o grupo
 
-- [Guia de apresentacao em PDF](guia-apresentacao.pdf)
-- [Relatorio publico em PDF](relatorio.pdf)
+- [Guia de apresentacao em PDF](./entregas/infraestrutura-de-comunicacao/guia-apresentacao.pdf)
+- [Relatorio publico em PDF](./entregas/infraestrutura-de-comunicacao/relatorio.pdf)
 
 A copia privada para Classroom, com credenciais Viewer, foi entregue fora do Git.
 As alteracoes estao na branch `entrega-final-observabilidade`.

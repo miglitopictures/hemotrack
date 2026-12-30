@@ -209,7 +209,7 @@ Rotas implementadas até aqui:
 
 Especificadas e ainda pendentes: `GET`/`PATCH`/`DELETE /instituicoes/{id}`, `GET /instituicoes/{id}/usuarios/{uid}`, `PATCH /usuarios/{id}`, `GET`/`PATCH`/`DELETE /instituicoes/{id}/estoque/{idHemoc}`, `GET /disponibilidade`, `GET /hemocomponentes/{id}/historico`, `PATCH /requisicoes/{id}/cancelar`.
 
-Fora deste contrato: `GET /relatorio/benchmark` e `POST /relatorio`, usados no relatório de paralelismo de SO (`docs/relatorio-paralelismo.md`).
+Fora deste contrato: `GET /relatorio/benchmark` e `POST /relatorio`, usados no relatório de paralelismo de SO (`docs/entregas/infraestrutura-de-software/paralelismo.md`).
 
 ---
 

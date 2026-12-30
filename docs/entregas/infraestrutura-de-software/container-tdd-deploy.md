@@ -2,13 +2,13 @@
 
 CESAR School · Infraestrutura de Software · 2026.2 · Unidade 2
 
-Este documento reúne a entrega do desafio. As demais entregas estão em [`entregas.md`](./entregas.md).
+Este documento reúne a entrega do desafio. As demais entregas estão em [Entregas acadêmicas](../README.md).
 
 - **Repositório:** https://github.com/miglitopictures/hemotrack
 - **Aplicação (frontend):** https://hemotrack-nrbm.onrender.com
 - **URL pública (API):** https://hemotrack-api-3ns9.onrender.com — verificação em [`/health`](https://hemotrack-api-3ns9.onrender.com/health)
-- **Integrantes:** ver [Equipe](../README.md#equipe)
-- **Como rodar:** ver [Jeito rápido: Docker Compose](./como-rodar.md#1-jeito-rápido-docker-compose)
+- **Integrantes:** ver [Equipe](../../../README.md#equipe)
+- **Como rodar:** ver [Jeito rápido: Docker Compose](../../como-rodar.md#1-jeito-rápido-docker-compose)
 
 **Sumário:** [Testes](#testes) · [Pipeline e deploy](#pipeline-e-deploy) · [Decisões](#decisões) · [Uso de IA](#uso-de-ia)
 
@@ -57,7 +57,7 @@ Além dessas, `ListaEstoqueTest` e `FilaRequisicoesTest` cobrem as estruturas de
 | **Release 1** (no ar) | HU01 Cadastro e login | | HU03 Criar requisição · HU04 Acompanhar requisições | HU05 Aceitar ou recusar | | |
 | **Release 2** | | HU02 Estoque | | HU06 Selecionar bolsas compatíveis | HU07 Planejar rota · HU08 Monitorar transporte | HU09 Indicadores |
 
-Detalhes e critérios de aceite de cada história em [`docs/historias.md`](./historias.md).
+Detalhes e critérios de aceite de cada história em [`docs/historias.md`](../../historias.md).
 
 ### Histórias da Release 1 em tarefas e testes
 
@@ -112,7 +112,7 @@ Priorizamos pelo **risco**: o que, se quebrar, põe dado clínico errado no sist
 3. **Autenticação** (`AuthService`, `JwtService`): token adulterado ou vencido precisa ser recusado.
 4. **Cadastro** (`CadastroService`): CNPJ duplicado ou inválido gera instituição fantasma.
 
-As regras dos ciclos A e B **já estavam no contrato da API** ([`contrato-api.md`](./api/contrato-api.md)) e não estavam implementadas: escrever o teste antes foi o que expôs essa divergência.
+As regras dos ciclos A e B **já estavam no contrato da API** ([`contrato-api.md`](../../api/contrato-api.md)) e não estavam implementadas: escrever o teste antes foi o que expôs essa divergência.
 
 ### O que ficou sem teste
 
@@ -125,7 +125,7 @@ As regras dos ciclos A e B **já estavam no contrato da API** ([`contrato-api.md
 
 ### Esteira
 
-Arquivo: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (GitHub Actions).
+Arquivo: [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) (GitHub Actions).
 
 ```
 push / pull request para main
@@ -161,7 +161,7 @@ Com a regra do time, o PR exigiria 1 aprovação de revisor; durante a entrega d
 - **Frontend:** Render Static Site (build do Vite servido por CDN) — https://hemotrack-nrbm.onrender.com
 - **Banco de produção:** Postgres no [Neon](https://neon.tech) (plano gratuito, sem expiração).
 - **Gatilho:** o job `deploy` chama os Deploy Hooks da API e do frontend; o Render faz o build e troca a versão no ar. O Auto-Deploy do Render fica desligado: só a esteira publica.
-- Detalhes da configuração em [`docs/deploy.md`](./deploy.md).
+- Detalhes da configuração em [`docs/deploy.md`](../../deploy.md).
 
 > O plano gratuito do Render "dorme" após ~15 min sem tráfego: a primeira requisição pode levar 30 a 60 s.
 
@@ -283,8 +283,8 @@ A IA não partiu do zero: cada pedido apontava para uma especificação que já 
 | Especificação | Usada para |
 |---|---|
 | PDF do desafio (seções 3 a 8) | escopo das entregas E1, E2 e E3 e critérios de avaliação |
-| [`historias.md`](./historias.md) (critérios Dado/Quando/Então) | cenários dos testes de aceitação de HU01, HU03 e HU05 |
-| [`contrato-api.md`](./api/contrato-api.md) | status HTTP e formato de erro esperados; origem das regras dos ciclos TDD A e B, que estavam no contrato mas não no código |
+| [`historias.md`](../../historias.md) (critérios Dado/Quando/Então) | cenários dos testes de aceitação de HU01, HU03 e HU05 |
+| [`contrato-api.md`](../../api/contrato-api.md) | status HTTP e formato de erro esperados; origem das regras dos ciclos TDD A e B, que estavam no contrato mas não no código |
 | Código existente (services, controllers, `SecurityConfig`) | mapa das regras já implementadas, antes de escrever qualquer teste |
 
 ### Prompts principais
