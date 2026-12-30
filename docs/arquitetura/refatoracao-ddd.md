@@ -61,7 +61,7 @@ Roda tudo de uma vez, também no CI (job `build-and-test`), e um teste vermelho 
 
 Depois do deploy, o job `smoke` confere em produção que `/health` está UP com a versão do commit e que a API responde 401 sem token.
 
-Evidências em [`docs/evidencias/`](../evidencias/): [TDD vermelho](../evidencias/p3-c-tdd-vermelho.png), [TDD verde](../evidencias/p3-c-tdd-verde.png), [Cucumber verde](../evidencias/p3-c-cucumber-verde.png) e [teste de fumaça verde](../evidencias/p3-d-fumaca-verde.png).
+Evidências em [`evidencias/`](../entregas/infraestrutura-de-software/evidencias/): [TDD vermelho](../entregas/infraestrutura-de-software/evidencias/p3-c-tdd-vermelho.png), [TDD verde](../entregas/infraestrutura-de-software/evidencias/p3-c-tdd-verde.png), [Cucumber verde](../entregas/infraestrutura-de-software/evidencias/p3-c-cucumber-verde.png) e [teste de fumaça verde](../entregas/infraestrutura-de-software/evidencias/p3-d-fumaca-verde.png).
 
 ## Uso de IA
 

@@ -106,7 +106,7 @@ No GitHub Actions, cada pull request passa pelos testes, pelo build do frontend 
 
 ## Observabilidade
 
-O Compose completo reúne métricas, logs e traces do backend no Grafana, em `http://localhost:3000`, com dashboards da aplicação e da infraestrutura. Veja o [guia de observabilidade](./docs/observabilidade/README.md).
+O Compose completo reúne métricas, logs e traces do backend no Grafana, em `http://localhost:3000`, com dashboards da aplicação e da infraestrutura. Veja o [guia de observabilidade](./docs/observabilidade.md).
 
 ## Estrutura do repositório
 
@@ -131,8 +131,8 @@ O Compose completo reúne métricas, logs e traces do backend no Grafana, em `ht
 | [Modelo de domínio](./docs/api/dominio.md) | entidades e enums |
 | [Arquitetura](./docs/arquitetura/README.md) | mapa de contextos, ADRs, cenários e orçamento |
 | [Deploy](./docs/deploy.md) | CI/CD, Render, Neon e variáveis de ambiente |
-| [Observabilidade](./docs/observabilidade/README.md) | métricas, logs e traces |
-| [Entregas acadêmicas](./docs/entregas.md) | vídeos, relatórios e evidências por disciplina |
+| [Observabilidade](./docs/observabilidade.md) | métricas, logs e traces |
+| [Entregas acadêmicas](./docs/entregas/README.md) | vídeos, relatórios e evidências por disciplina |
 
 ## Equipe
 
@@ -155,4 +155,4 @@ Utilizamos a IA em nosso processo de trabalho, com incentivo da instituição e 
 
 Parte do código foi escrita à mão, parte foi gerada, e as decisões de projeto foram do grupo. As mudanças passaram por revisão de código e, no backend, por testes automatizados, com TDD em várias das regras de negócio.
 
-Duas entregas detalham como a IA foi usada: [container, TDD e deploy](./docs/desafio-pi.md#uso-de-ia) e [refatoração DDD](./docs/arquitetura/refatoracao-ddd.md#uso-de-ia).
+Duas entregas detalham como a IA foi usada: [container, TDD e deploy](./docs/entregas/infraestrutura-de-software/container-tdd-deploy.md#uso-de-ia) e [refatoração DDD](./docs/arquitetura/refatoracao-ddd.md#uso-de-ia).

@@ -25,7 +25,7 @@ Pacote `com.hemotrack.backend.relatorio`:
 - Java alterado para 21 no `pom.xml` (necessário para virtual threads).
 
 ## 3. Medições
-Máquina: 16 processadores lógicos, Windows 11, JDK 21. Dados brutos em `docs/benchmark-*.json`.
+Máquina: 16 processadores lógicos, Windows 11, JDK 21. Dados brutos em `benchmark-*.json`, nesta pasta.
 
 | Registros | Sequencial | 2 threads | 4 threads | 8 threads | 2 virtuais | 4 virtuais | 8 virtuais |
 |-----------|-----------:|----------:|----------:|----------:|-----------:|-----------:|-----------:|

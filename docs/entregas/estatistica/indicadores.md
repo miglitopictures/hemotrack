@@ -1,7 +1,7 @@
 # EST — Indicadores da operação (PI2-105)
 
-Especificação dos indicadores do painel da **HU09 — Visualizar indicadores da operação** (ver [`historias.md`](../historias.md#hu09--visualizar-indicadores-da-operação)).
-Nomes de campos e de status seguem o [modelo de domínio](../api/dominio.md). Os dados de cálculo, na Unidade 1, são os sintéticos de [`estatistica/dados/`](../../estatistica/dados) (ver [`dados-sinteticos.md`](./dados-sinteticos.md)); os valores atuais de cada indicador estão em [`medidas-descritivas.md`](./medidas-descritivas.md).
+Especificação dos indicadores do painel da **HU09 — Visualizar indicadores da operação** (ver [`historias.md`](../../historias.md#hu09--visualizar-indicadores-da-operação)).
+Nomes de campos e de status seguem o [modelo de domínio](../../api/dominio.md). Os dados de cálculo, na Unidade 1, são os sintéticos de [`estatistica/dados/`](../../../estatistica/dados) (ver [`dados-sinteticos.md`](./dados-sinteticos.md)); os valores atuais de cada indicador estão em [`medidas-descritivas.md`](./medidas-descritivas.md).
 
 ## Convenções
 

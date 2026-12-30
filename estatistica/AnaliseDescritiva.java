@@ -27,7 +27,7 @@ import java.util.function.Predicate;
  *
  * Lê estatistica/dados/*.csv e escreve:
  *   estatistica/saida/medidas-descritivas.csv   (números com ponto decimal, para planilha/gráficos)
- *   docs/est/medidas-descritivas.md             (tabela consolidada, formato brasileiro)
+ *   docs/entregas/estatistica/medidas-descritivas.md             (tabela consolidada, formato brasileiro)
  */
 public final class AnaliseDescritiva {
 
@@ -185,7 +185,7 @@ public final class AnaliseDescritiva {
         Path saida = base.resolve("saida");
         Files.createDirectories(saida);
         escreverCsv(saida.resolve("medidas-descritivas.csv"), tabela);
-        Path docs = raiz.resolve("docs").resolve("est");
+        Path docs = raiz.resolve("docs").resolve("entregas").resolve("estatistica");
         Files.createDirectories(docs);
         escreverMarkdown(docs.resolve("medidas-descritivas.md"), tabela, apoio, requisicoes.size(),
                 hemocomponentes.size(), telemetria.size());

@@ -2,7 +2,7 @@
 
 O HemoTrack é o Projeto Integrador do 3º período de Análise e Desenvolvimento de Sistemas da CESAR School (2026.2). O mesmo sistema recebeu entregas de cinco disciplinas. Este documento reúne cada uma delas, com os vídeos, relatórios e evidências.
 
-Para conhecer o projeto em si, comece pelo [README](../README.md).
+Para conhecer o projeto em si, comece pelo [README](../../README.md).
 
 | Disciplina | Entregas |
 |---|---|
@@ -16,7 +16,7 @@ Para conhecer o projeto em si, comece pelo [README](../README.md).
 
 ## Programação Orientada a Objetos
 
-Critérios de aceite de todas as histórias em [`historias.md`](./historias.md).
+Critérios de aceite de todas as histórias em [`historias.md`](../historias.md).
 
 ### Entrega 01 (31/08): histórias e protótipo
 
@@ -25,7 +25,7 @@ Critérios de aceite de todas as histórias em [`historias.md`](./historias.md).
 
 ### Entrega 02 (21/09): requisições do hospital
 
-[![Tela do HemoTrack na Entrega 02](../assets/Image_Hemotrack.png)](https://www.youtube.com/watch?v=YCow7kq3mf8)
+[![Tela do HemoTrack na Entrega 02](../../assets/Image_Hemotrack.png)](https://www.youtube.com/watch?v=YCow7kq3mf8)
 
 - [Screencast do sistema](https://www.youtube.com/watch?v=YCow7kq3mf8)
 - **HU03, criar requisição:** o hospital informa componente, tipo sanguíneo, quantidade e prioridade, e a solicitação é registrada como "Pendente".
@@ -40,7 +40,7 @@ Critérios de aceite de todas as histórias em [`historias.md`](./historias.md).
 
 ### Entrega 03 (19/10): cadastro, acesso e análise
 
-[![Tela de cadastro na Entrega 03](../assets/cadastro_e3-poo-imagem.png)](https://www.youtube.com/watch?v=iB-88JZbX7M)
+[![Tela de cadastro na Entrega 03](../../assets/cadastro_e3-poo-imagem.png)](https://www.youtube.com/watch?v=iB-88JZbX7M)
 
 - [Screencast do sistema](https://www.youtube.com/watch?v=iB-88JZbX7M)
 - **HU01, cadastro e acesso:** a instituição se cadastra, o administrador do HemoTrack aprova e cada perfil entra no seu ambiente. O CNPJ duplicado não aparece no vídeo, mas está implementado e coberto por `CadastroServiceTest`.
@@ -61,7 +61,7 @@ Critérios de aceite de todas as histórias em [`historias.md`](./historias.md).
 <details>
 <summary>Issue tracker da Entrega 04</summary>
 
-![Issue tracker da Entrega 04](../assets/print-issues-entrega-4-poo.png)
+![Issue tracker da Entrega 04](../../assets/print-issues-entrega-4-poo.png)
 
 </details>
 
@@ -73,23 +73,23 @@ Critérios de aceite de todas as histórias em [`historias.md`](./historias.md).
 
 Cruzamento de requisições com o estoque, comparando a versão sequencial com 2, 4 e 8 threads e com virtual threads.
 
-- [Relatório](./relatorio-paralelismo.md)
-- Medições brutas: [100 mil registros](./benchmark-100000.json) e [1 milhão de registros](./benchmark-1000000.json)
+- [Relatório](./infraestrutura-de-software/paralelismo.md)
+- Medições brutas: [100 mil registros](./infraestrutura-de-software/benchmark-100000.json) e [1 milhão de registros](./infraestrutura-de-software/benchmark-1000000.json)
 
 ### Unidade 2, Parte 1: container, TDD e deploy
 
-- [Documento da entrega](./desafio-pi.md): testes, story map, pipeline, decisões e uso de IA
-- Evidências: arquivos `e1-*`, `e2-*`, `e3-*` e `ciclo-red-green.png` em [`evidencias/`](./evidencias/)
+- [Documento da entrega](./infraestrutura-de-software/container-tdd-deploy.md): testes, story map, pipeline, decisões e uso de IA
+- Evidências: arquivos `e1-*`, `e2-*`, `e3-*` e `ciclo-red-green.png` em [`evidencias/`](./infraestrutura-de-software/evidencias/)
 
 ### Unidade 2, Parte 2 (24/11): planejamento da arquitetura
 
-- [Índice dos artefatos](./arquitetura/README.md): mapa de contextos, ADRs, cenários, orçamento e medição
+- [Índice dos artefatos](../arquitetura/README.md): mapa de contextos, ADRs, cenários, orçamento e medição
 
 ### Unidade 2, Parte 3 (01/12): refatoração DDD
 
-- [Documento da refatoração](./arquitetura/refatoracao-ddd.md): contextos, agregados, testes, diferenças em relação ao planejamento e uso de IA
-- [Spec da alocação de bolsas](../specs/requisicao/alocar-bolsa-compativel/spec.md)
-- Evidências: arquivos `p3-*` em [`evidencias/`](./evidencias/)
+- [Documento da refatoração](../arquitetura/refatoracao-ddd.md): contextos, agregados, testes, diferenças em relação ao planejamento e uso de IA
+- [Spec da alocação de bolsas](../../specs/requisicao/alocar-bolsa-compativel/spec.md)
+- Evidências: arquivos `p3-*` em [`evidencias/`](./infraestrutura-de-software/evidencias/)
 
 ---
 
@@ -99,18 +99,18 @@ Cruzamento de requisições com o estoque, comparando a versão sequencial com 2
 
 Métricas, logs e traces do backend com Prometheus, Grafana, Loki e Tempo.
 
-- [Como executar e validar](./observabilidade/README.md)
-- [Relatório em PDF](./observabilidade/relatorio.pdf)
-- [Guia de apresentação](./observabilidade/APRESENTACAO.md)
-- [Evidências](./evidencias/observabilidade/)
+- [Como executar e validar](../observabilidade.md)
+- [Relatório em PDF](./infraestrutura-de-comunicacao/relatorio.pdf)
+- [Guia de apresentação](./infraestrutura-de-comunicacao/guia-apresentacao.md)
+- [Evidências](./infraestrutura-de-comunicacao/evidencias/)
 
 ---
 
 ## Algoritmos e Estruturas de Dados
 
-Estruturas e algoritmos do domínio em C, em [`estruturas-dominio-c/`](../estruturas-dominio-c/), com versões em Java no backend. `make test`, dentro da pasta, roda os testes em C.
+Estruturas e algoritmos do domínio em C, em [`estruturas-dominio-c/`](../../estruturas-dominio-c/), com versões em Java no backend. `make test`, dentro da pasta, roda os testes em C.
 
-- **Unidade 1:** lista de estoque e fila de requisições ([explicação](./estruturas-dominio.md), [código em C](../estruturas-dominio-c/1-unidade/))
+- **Unidade 1:** lista de estoque e fila de requisições ([explicação](./estruturas-de-dados/estruturas-dominio.md), [código em C](../../estruturas-dominio-c/1-unidade/))
 - **Unidade 2:** estoque FEFO, índice hash, compatibilidade ABO/Rh por matriz, grafo de transporte com Dijkstra, rota pelo vizinho mais próximo, histórico de operações em pilha e alocação integrada
 
 ---
@@ -119,7 +119,7 @@ Estruturas e algoritmos do domínio em C, em [`estruturas-dominio-c/`](../estrut
 
 ### Unidade 1
 
-- [Relatório](./est/relatorio-unidade1.md), também em [PDF](./est/relatorio-unidade1.pdf)
-- [Indicadores](./est/indicadores.md), [dados sintéticos](./est/dados-sinteticos.md) e [medidas descritivas](./est/medidas-descritivas.md)
-- [Painel de indicadores](./est/painel-indicadores.html) (baixe e abra no navegador)
-- [Código e dados](../estatistica/)
+- [Relatório](./estatistica/relatorio-unidade1.md), também em [PDF](./estatistica/relatorio-unidade1.pdf)
+- [Indicadores](./estatistica/indicadores.md), [dados sintéticos](./estatistica/dados-sinteticos.md) e [medidas descritivas](./estatistica/medidas-descritivas.md)
+- [Painel de indicadores](./estatistica/painel-indicadores.html) (baixe e abra no navegador)
+- [Código e dados](../../estatistica/)

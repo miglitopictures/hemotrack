@@ -1,6 +1,6 @@
 # Telemetria
 
-> Para a entrega de Infraestrutura de Comunicacao, use a [stack local completa](observabilidade/README.md) e o [guia de apresentacao](observabilidade/APRESENTACAO.md). Abaixo fica o historico da integracao opcional com Grafana Cloud. O perfil `observabilidade` habilita traces no laboratorio; o Render continua sem esse perfil.
+> Para a entrega de Infraestrutura de Comunicacao, use a [stack local completa](./observabilidade.md) e o [guia de apresentacao](./entregas/infraestrutura-de-comunicacao/guia-apresentacao.md). Abaixo fica o historico da integracao opcional com Grafana Cloud. O perfil `observabilidade` habilita traces no laboratorio; o Render continua sem esse perfil.
 
 ![Dashboard Grafana do Hemotrack](../assets/grafana_funcional_hemotrack.png)
 

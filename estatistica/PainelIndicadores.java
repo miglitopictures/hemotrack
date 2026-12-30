@@ -25,10 +25,10 @@ import java.util.function.Predicate;
  *   java estatistica/PainelIndicadores.java
  *
  * Lê estatistica/dados/*.csv e escreve:
- *   docs/est/graficos/*.svg          (um arquivo por gráfico; o GitHub mostra direto no Markdown)
- *   docs/est/painel-indicadores.html (painel completo: cards, gráficos e tabelas; abre no navegador, sem internet)
+ *   docs/entregas/estatistica/graficos/*.svg          (um arquivo por gráfico; o GitHub mostra direto no Markdown)
+ *   docs/entregas/estatistica/painel-indicadores.html (painel completo: cards, gráficos e tabelas; abre no navegador, sem internet)
  *
- * Os indicadores seguem docs/est/indicadores.md (códigos E1…T4). Gráficos em SVG puro, sem bibliotecas.
+ * Os indicadores seguem docs/entregas/estatistica/indicadores.md (códigos E1…T4). Gráficos em SVG puro, sem bibliotecas.
  */
 public final class PainelIndicadores {
 
@@ -156,7 +156,7 @@ public final class PainelIndicadores {
         graficos.add(graficoVencimento(porFaixa));
 
         // ---------------------------------------------------------------- escrita
-        Path docs = raiz.resolve("docs").resolve("est");
+        Path docs = raiz.resolve("docs").resolve("entregas").resolve("estatistica");
         Path pasta = docs.resolve("graficos");
         Files.createDirectories(pasta);
         for (Grafico g : graficos) {
@@ -458,7 +458,7 @@ public final class PainelIndicadores {
                     .append("</div></details>\n</figure>\n");
         }
         sb.append("</section>\n</main>\n<footer>Gerado por <code>estatistica/PainelIndicadores.java</code> (PI2-108). ")
-                .append("Definição dos indicadores em <code>docs/est/indicadores.md</code>; medidas em <code>docs/est/medidas-descritivas.md</code>. ")
+                .append("Definição dos indicadores em <code>docs/entregas/estatistica/indicadores.md</code>; medidas em <code>docs/entregas/estatistica/medidas-descritivas.md</code>. ")
                 .append("Passe o mouse sobre barras, fatias e pontos para ver os valores.</footer>\n</body>\n</html>\n");
         return sb.toString();
     }
