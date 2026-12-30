@@ -87,17 +87,7 @@ hemotrack_requisicoes_criadas_total{application="hemotrack-backend"}
 ```
 
 Todos os quatro jobs devem retornar `up=1`. Use a consulta `up` no Grafana para
-mostrar os targets sem publicar a porta do Prometheus. Para a captura especifica
-de Status -> Targets solicitada no PDF, use temporariamente o override local:
-
-```sh
-docker compose -f compose.yaml -f compose.evidencias.yaml up -d prometheus
-# Abra http://localhost:9090/targets e capture a tela com data/hora.
-# Ao terminar, retire a porta publicada recriando o servico sem o override:
-docker compose up -d --force-recreate prometheus
-```
-
-O override so faz bind em 127.0.0.1, nunca na interface publica.
+mostrar os targets sem publicar a porta do Prometheus.
 
 Em Explore, selecione **Loki**:
 
@@ -208,7 +198,6 @@ nao modifica automaticamente o painel do Render nem seus segredos.
 
 - [Guia de apresentacao em PDF](guia-apresentacao.pdf)
 - [Relatorio publico em PDF](relatorio.pdf)
-- [Estado da entrega e pendencias](STATUS.md)
 
 A copia privada para Classroom, com credenciais Viewer, foi entregue fora do Git.
 As alteracoes estao na branch `entrega-final-observabilidade`.
