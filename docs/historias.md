@@ -16,7 +16,7 @@
 | [HU08](#hu08--monitorar-o-transporte) | Monitorar o transporte | Funcionário de hospital ou hemocentro |
 | [HU09](#hu09--visualizar-indicadores-da-operação) | Visualizar indicadores da operação | Usuário da plataforma |
 
-> Mapeamento para as entregas (Entrega 02: 2 histórias · Entrega 03: +2 · Entrega 04: histórias restantes) ainda a definir pela squad — ver seções de Entrega no `readme.md`.
+> Vídeos e datas de cada entrega em [Entregas acadêmicas](./entregas/README.md#programação-orientada-a-objetos).
 
 ---
 

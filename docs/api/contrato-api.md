@@ -2,13 +2,13 @@
 
 Fonte: Entidades e enums em [`dominio.md`](./dominio.md).
 
-**Prefixo de todas as rotas:** `/api/v1`
+As rotas respondem na raiz da API, sem prefixo.
 
 ---
 
 ## Visão macro
 
-Todos os endpoints do nossa API. O detalhamento de cada rota (body, exemplos, cada código de resposta) está nas seções seguintes.
+Todos os endpoints da nossa API. O detalhamento de cada rota (body, exemplos, cada código de resposta) está nas seções seguintes.
 
 ### `/auth`
 
@@ -154,7 +154,7 @@ O primeiro `ADMIN_SISTEMA` não nasce por nenhuma rota. Ele é criado na subida 
     "title": "CNPJ já cadastrado",
     "status": 409,
     "detail": "Já existe instituição com o CNPJ 12.345.678/0001-90.",
-    "instance": "/api/v1/instituicoes"
+    "instance": "/instituicoes"
 }
 ```
 
@@ -188,7 +188,6 @@ O que está no ar e onde o código diverge deste documento.
 
 | Item | Situação |
 |---|---|
-| Prefixo `/api/v1` | **Não implementado.** As rotas respondem na raiz (`/auth/login`, `/instituicoes`). Os exemplos de `instance` abaixo ainda mostram o prefixo. |
 | Paginação (`?page`, `?size`) | **Não implementada.** As listagens devolvem tudo. |
 | CNPJ | Gravado **normalizado**, só com dígitos, para que `12.345.678/0001-90` e `12345678000190` colidam na constraint `unique`. As respostas devolvem os dígitos; formatar é responsabilidade do cliente. |
 | Revogação de token | **Existe.** O `JwtAuthFilter` carrega o usuário do banco a cada requisição: desativado ou inexistente não autentica, e a resposta é `401`. Custa uma consulta por chave primária em toda requisição autenticada. Reativar devolve o acesso ao mesmo token, se ele ainda não expirou — é o oposto de uma lista de bloqueio, onde o token ficaria queimado. |
@@ -299,7 +298,7 @@ Cadastra a instituição e seu usuário administrador **em uma única transaçã
 }
 ```
 #### `201` - HttpStatus.CREATED
-**@retorna** `Location: /api/v1/instituicoes/{id}` + o par criado
+**@retorna** `Location: /instituicoes/{id}` + o par criado
 ```json
 {
     "instituicao": {
@@ -462,7 +461,7 @@ Cadastra um operador na instituição. O corpo **não** traz `papel`: quem chama
 }
 ```
 #### `201` - HttpStatus.CREATED
-**@retorna** `Location: /api/v1/instituicoes/{id}/usuarios/{uid}` + `UsuarioResponse`
+**@retorna** `Location: /instituicoes/{id}/usuarios/{uid}` + `UsuarioResponse`
 #### `400` - HttpStatus.BAD_REQUEST
 #### `404` - HttpStatus.NOT_FOUND
 #### `409` - HttpStatus.CONFLICT
@@ -735,7 +734,7 @@ Cria a requisição. Nasce `ABERTA` — o "Pendente" do HU03.
 }
 ```
 #### `201` - HttpStatus.CREATED
-**@retorna** `Location: /api/v1/requisicoes/{id}` + `Requisicao`
+**@retorna** `Location: /requisicoes/{id}` + `Requisicao`
 ```json
 {
     "id": 77,

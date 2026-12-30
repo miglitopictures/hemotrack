@@ -331,11 +331,9 @@ Todos os erros saem em `application/problem+json`, com `type`, `title`,
 `status` e `detail`. A lista dos tipos está em
 [`api/contrato-api.md`](./api/contrato-api.md#tipos-de-erro-emitidos).
 
-Três cuidados que evitam a maioria dos erros de teste:
+Dois cuidados que evitam a maioria dos erros de teste:
 
 - **Sem barra no final.** `/instituicoes/` responde `404`; o certo é `/instituicoes`.
-- **Sem prefixo `/api/v1`.** O contrato ainda mostra o prefixo, mas as rotas
-  respondem na raiz.
 - **Enums como texto**, em maiúsculas: `"tipo": "HOSPITAL"`, não `"tipo": 0`.
 
 ### Roteiro

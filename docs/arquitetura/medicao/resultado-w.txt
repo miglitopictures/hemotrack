@@ -1,4 +1,4 @@
-Medicao de W - Rota Vital (U2 Parte 2, Secao E)
+Medicao de W - HemoTrack (U2 Parte 2, Secao E)
 Data: 18/11/2026 09:59 (hora local)
 API: https://hemotrack-api-3ns9.onrender.com  Rota: GET /requisicoes  Requisicoes: 100 sequenciais (erros: 0)
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Mede W (tempo medio por requisicao) da API do Rota Vital em producao,
+Mede W (tempo medio por requisicao) da API do HemoTrack em producao,
 para a conta da Lei de Little (Secao E da U2 Parte 2).
 
 Uso:
@@ -122,7 +122,7 @@ def main():
     tempos_ord = sorted(tempos)
     p95 = tempos_ord[int(0.95 * (len(tempos_ord) - 1))]
     linhas = [
-        "Medicao de W - Rota Vital (U2 Parte 2, Secao E)",
+        "Medicao de W - HemoTrack (U2 Parte 2, Secao E)",
         f"Data: {datetime.now().strftime('%d/%m/%Y %H:%M')} (hora local)",
         f"API: {base}  Rota: GET {uri}  Requisicoes: {args.n} sequenciais (erros: {erros})",
         "",

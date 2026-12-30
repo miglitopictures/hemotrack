@@ -1,12 +1,12 @@
-# HemoTrack — Modelo de domínio v1.1
+# HemoTrack — Modelo de domínio
 
-> v1.1 (17/11/2026): alinhado ao código. Requisição com um item só, medido em volume; "vencida" a partir do dia da validade; `HistoricoHemocomponente` mantido como planejado para a Parte 3 de SO; rotas corrigidas. Na Parte 3, a classe `Hemocomponente` passa a se chamar `Bolsa` (linguagem das histórias).
+> A unidade física do estoque é a `Bolsa`, gravada na tabela `hemocomponentes`. *Hemocomponente* é só o tipo do produto (`TipoHemocomponente`). Alguns nomes da API e do banco ainda usam o termo antigo, como `StatusHemocomponente`.
 
 ```
 Instituicao (HOSPITAL | HEMOCENTRO)
      │
      ├── Usuario            (papel: ADMIN_SISTEMA | ADMIN_INSTITUICAO | OPERADOR)
-     ├── Hemocomponente     ("estoque" = os hemocomponentes com instituicaoAtualId = X)
+     ├── Bolsa              ("estoque" = as bolsas com instituicaoAtualId = X)
      └── Requisicao         (hospitalId ─► hemocentroId)
 
 HEMOCENTRO.estoque ──alocar──► Requisicao ──receber──► HOSPITAL.estoque
@@ -113,9 +113,9 @@ Usuário não é removido, apenas desativado — o histórico de hemocomponente 
 
 ---
 
-## `Hemocomponente`
+## `Bolsa`
 
-Unidade de estoque. É a bolsa já pronta para uso — não há entidade de fracionamento.
+Unidade de estoque, já pronta para uso — não há entidade de fracionamento.
 
 | Campo | Tipo | Validação |
 |---|---|---|
@@ -136,7 +136,7 @@ Unidade de estoque. É a bolsa já pronta para uso — não há entidade de frac
 
 `codigoBolsa` duplicado responde `409`.
 
-Regras no próprio objeto: `estaVencido(hoje)` e `estaDisponivel(hoje)` (= `DISPONIVEL` e não vencido).
+Regras no próprio objeto: `estaVencida(hoje)`, `estaDisponivel(hoje)` (= `DISPONIVEL` e não vencida), `reservarPara`, `despachar` e `entregarEm`.
 
 `instituicaoAtualId` muda uma vez: no `PATCH /requisicoes/{id}/receber`, do hemocentro para o hospital.
 
@@ -144,7 +144,7 @@ Regras no próprio objeto: `estaVencido(hoje)` e `estaDisponivel(hoje)` (= `DISP
 
 ## `HistoricoHemocomponente`
 
-Trilha de rastreio do HU08/HU09, exposta em `GET /hemocomponentes/{id}/historico`. Uma linha por mudança de `status` ou de `instituicaoId`.
+**Planejado, não implementado.** Seria a trilha de rastreio das bolsas, exposta em `GET /hemocomponentes/{id}/historico`. Uma linha por mudança de `status` ou de `instituicaoId`.
 
 | Campo | Tipo |
 |---|---|
@@ -156,8 +156,6 @@ Trilha de rastreio do HU08/HU09, exposta em `GET /hemocomponentes/{id}/historico
 | `usuarioId` | `Long` — quem causou |
 
 Append-only: nunca sofre `UPDATE` nem `DELETE`. É o que permite o delete lógico das outras entidades não perder rastreabilidade.
-
-Ainda não existe no código: decidido em 17/11 manter no modelo e implementar na Parte 3 de SO (DDD em código), no contexto Estoque.
 
 ---
 
@@ -180,7 +178,7 @@ Ainda não existe no código: decidido em 17/11 manter no modelo e implementar n
 | `dataEnvio` | `Instant` | `@Nullable` — preenchido no `/enviar` |
 | `dataEntrega` | `Instant` | `@Nullable` — preenchido no `/receber` |
 
-Uma requisição pede **um** item: um tipo de hemocomponente, um ABO/Rh e um volume. As bolsas reservadas não ficam na requisição: cada `Hemocomponente` aponta para ela por `requisicaoAlocadaId`.
+Uma requisição pede **um** item: um tipo de hemocomponente, um ABO/Rh e um volume. As bolsas reservadas não ficam na requisição: cada `Bolsa` aponta para ela por `requisicaoAlocadaId`.
 
 Só é editável (`PUT /requisicoes/{id}`) enquanto `ABERTA`; hoje só `prioridade` muda. `status` nunca vem do body — muda pelas rotas de ação.
 
@@ -190,7 +188,7 @@ A alocação fecha o pedido **somando volume**: a soma de `volumeMl` das bolsas 
 
 ## Estoque
 
-Continua sem ser entidade: é **visão calculada** sobre `Hemocomponente.instituicaoAtualId`.
+Continua sem ser entidade: é **visão calculada** sobre `Bolsa.instituicaoAtualId`.
 
 Diferença em relação ao modelo antigo: hospital também tem estoque — o `/receber` transfere as bolsas para ele. O que é exclusivo do hemocentro é *cadastrar* (`POST /instituicoes/{id}/estoque`) e *alocar*.
 

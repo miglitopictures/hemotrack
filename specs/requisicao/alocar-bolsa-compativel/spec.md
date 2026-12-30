@@ -3,7 +3,7 @@
 ## Objetivo
 A técnica de hemoterapia do hemocentro aloca a uma requisição ACEITA apenas bolsas
 compatíveis e dentro da validade, para que o hospital receba sangue seguro sem
-conferir bolsa por bolsa. É o core do Rota Vital (HU06).
+conferir bolsa por bolsa. É o core do HemoTrack (HU06).
 
 ## Linguagem
 Requisição, Bolsa (unidade física; no Estoque), BolsaReservada (a bolsa vista pela

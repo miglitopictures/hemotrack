@@ -1,10 +1,10 @@
-# Telemetria
+# Telemetria no Grafana Cloud
 
-> Para a entrega de Infraestrutura de Comunicacao, use a [stack local completa](./observabilidade.md) e o [guia de apresentacao](./entregas/infraestrutura-de-comunicacao/guia-apresentacao.md). Abaixo fica o historico da integracao opcional com Grafana Cloud. O perfil `observabilidade` habilita traces no laboratorio; o Render continua sem esse perfil.
+> Integração opcional, desligada por padrão. Para ver métricas, logs e traces na sua máquina, use a [stack local de observabilidade](./observabilidade.md).
 
 ![Dashboard Grafana do Hemotrack](../assets/grafana_funcional_hemotrack.png)
 
-O backend exporta métricas no padrão **OpenTelemetry (OTLP)** para o **Grafana Cloud**, onde são consultadas e visualizadas. É o primeiro passo da HU08 (monitorar transporte) e da HU09 (indicadores).
+O backend exporta métricas no padrão **OpenTelemetry (OTLP)** para o **Grafana Cloud**, onde são consultadas e visualizadas.
 
 ## O que está configurado
 
@@ -55,8 +55,3 @@ O `.env` está no `.gitignore`. **Nunca commite o token.** Se preferir, as mesma
 ## Armadilhas que já custaram tempo
 
 - **Grafana não carrega no Firefox** (`RangeError: invalid language tag: ""`): em `about:config`, defina `intl.accept_languages` como `pt-BR, pt, en-US, en`.
-
-## Próximos passos
-- Métricas de negócio: transições de status da requisição (contador por status) e tempo entre `ALOCADA` e `ATENDIDA`.
-- Status `EM_TRANSITO` com as rotas `/enviar` e `/receber` (ver [`api/dominio.md`](./api/dominio.md)), para instrumentar o transporte.
-- Tracing do fluxo de transporte (exige religar `management.tracing.export.enabled`) e um dashboard dedicado no Grafana.
