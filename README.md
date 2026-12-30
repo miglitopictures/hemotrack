@@ -151,8 +151,8 @@ Projeto Integrador do 3º período de Análise e Desenvolvimento de Sistemas, CE
 
 ## Uso de IA
 
-A IA fez parte do nosso processo de trabalho, com incentivo da instituição e uso declarado conforme a PO-CESAR-021. Cada integrante escolheu suas ferramentas e respondeu pelo que entregou. Usamos Claude, Gemini, DeepSeek, Microsoft Copilot e NotebookLM, entre outras, em pesquisa, planejamento, código, testes e documentação.
+Utilizamos a IA em nosso processo de trabalho, com incentivo da instituição e uso declarado conforme a PO-CESAR-021. Cada integrante escolheu suas ferramentas e respondeu pelo que entregou. Usamos Claude, Gemini, DeepSeek, Microsoft Copilot e NotebookLM, entre outras, em pesquisa, planejamento, código, testes e documentação.
 
-Parte do código foi escrita à mão, e as decisões de projeto foram do grupo. As mudanças passaram por revisão de código e, no backend, por testes automatizados, com TDD em várias das regras de negócio.
+Parte do código foi escrita à mão, parte foi gerada, e as decisões de projeto foram do grupo. As mudanças passaram por revisão de código e, no backend, por testes automatizados, com TDD em várias das regras de negócio.
 
 Duas entregas detalham como a IA foi usada: [container, TDD e deploy](./docs/desafio-pi.md#uso-de-ia) e [refatoração DDD](./docs/arquitetura/refatoracao-ddd.md#uso-de-ia).
