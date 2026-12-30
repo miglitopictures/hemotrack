@@ -1,14 +1,12 @@
 # Deploy e Pipeline de CI/CD — HemoTrack
 
-> Migração da entrega de observabilidade: para migrar, deixe temporariamente o **Health Check Path vazio** (verificacao TCP), publique a versao nova e confirme que `GET /health` retorna HTTP 200. So entao configure **Health Check Path como `/health`**. Nao aponte a verificacao para `/health` enquanto o Render executar a versao antiga. O Actuator completo passou para 8082 interna; `/health` retorna apenas o estado agregado (200/503), sem detalhes. O laboratório não altera as credenciais do Render.
-
 ## Aplicação em produção
 
 **Aplicação (frontend):** https://hemotrack-nrbm.onrender.com
 
 **API:** https://hemotrack-api-3ns9.onrender.com
 
-Endpoint de verificação de saúde: `GET /health` → retorna `{"status":"UP"}` quando o backend e a conexão com o banco estão funcionando.
+Endpoint de verificação de saúde: `GET /health` → retorna `{"status":"UP","versao":"<commit>"}` quando o backend e a conexão com o banco estão funcionando (`503` caso contrário). O Actuator completo fica na porta interna 8082 e não é público.
 
 > **Nota sobre cold start:** a API roda no plano gratuito do Render, que "dorme" após ~15 minutos sem tráfego. A primeira requisição depois disso pode demorar 30–60 segundos para responder enquanto o serviço acorda. Se for demonstrar ao vivo, acesse a URL alguns minutos antes. O frontend (Static Site) não dorme.
 
@@ -20,7 +18,7 @@ Endpoint de verificação de saúde: `GET /health` → retorna `{"status":"UP"}`
 |---|---|---|
 | Backend (Web Service) | [Render](https://render.com), plano Free | Deploy grátis sem cartão de crédito e integrado ao GitHub; publica quando a esteira chama o Deploy Hook (o Auto-Deploy do Render fica desligado) |
 | Frontend (Static Site) | [Render](https://render.com), plano Free | Serve o build estático do Vite por CDN; mesmo painel e mesmo fluxo de Deploy Hook da API |
-| Banco de dados | [Neon](https://neon.tech), Postgres serverless, plano Free | O Postgres gratuito nativo do Render expira em 30 dias e é apagado — inviável para um projeto com entrega em dezembro. O Neon não tem essa expiração |
+| Banco de dados | [Neon](https://neon.tech), Postgres serverless, plano Free | O Postgres gratuito nativo do Render expira em 30 dias e é apagado — inviável para um projeto que fica no ar por mais tempo. O Neon não tem essa expiração |
 | Containerização | Docker (multi-stage build) | O runtime "Java" não estava disponível diretamente na interface do Render no momento da configuração; Docker garante o build reprodutível independente disso |
 
 ---
@@ -31,6 +29,9 @@ Arquivo: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)
 
 ### Gatilhos
 - `push` e `pull_request` para a branch `main`
+
+### Job `observability-config`
+Roda sempre (push ou PR): valida o `compose.yaml` e a configuração do Prometheus.
 
 ### Job `build-and-test`
 Roda sempre (push ou PR):
@@ -53,6 +54,11 @@ Roda depois do `build-and-test`:
 Roda **somente** quando `build-and-test`, `build-frontend` e `docker-image` passam **e** o evento é um `push` direto na `main` (não roda em Pull Requests, para não publicar código ainda não revisado):
 1. Chama o **Deploy Hook** da API e o do frontend no Render via `curl -X POST`
 2. As URLs dos hooks ficam nos secrets `RENDER_DEPLOY_HOOK_URL` e `RENDER_FRONTEND_DEPLOY_HOOK_URL` (GitHub → repositório → Settings → Secrets and variables → Actions) — nunca são expostas no código
+
+### Job `smoke`
+Teste de fumaça, depois do `deploy`:
+1. Consulta `/health` a cada 15 segundos, até `status` ser `UP` e `versao` ser o commit publicado. Falha se isso não acontecer em cerca de 15 minutos
+2. Confere que `GET /requisicoes` sem token responde `401`
 
 Esse desenho garante que nenhum deploy acontece se os testes falharem, e que o deploy é sempre consequência direta de um merge na `main`, não de uma ação manual.
 
@@ -139,17 +145,13 @@ O pipeline foi executado múltiplas vezes durante a configuração, sem falhas i
 
 Se o job `deploy` falhar, o motivo mais provável é um dos secrets (`RENDER_DEPLOY_HOOK_URL` ou `RENDER_FRONTEND_DEPLOY_HOOK_URL`) estar ausente ou desatualizado: se um serviço for recriado no Render, o hook dele muda. Nesse caso, o `build-and-test` continua passando normalmente — só o gatilho de deploy fica pendente até o secret ser atualizado.
 
-### Falha que o pipeline não detecta
+### Quando o `smoke` falha
 
-O job `deploy` só dispara o hook: ele reporta sucesso assim que o Render aceita a chamada, **antes** de o container subir. Se faltar uma variável de ambiente obrigatória no Render, o GitHub Actions fica todo verde e o serviço morre na inicialização.
+O job `deploy` só dispara o hook: ele termina verde assim que o Render aceita a chamada, **antes** de o container subir. Quem detecta uma API que não subiu é o `smoke`. Uma causa possível é faltar uma variável de ambiente obrigatória no Render; veja os logs em Render → o serviço → **Logs**.
 
-Por isso, ao introduzir qualquer configuração obrigatória nova, a variável precisa existir no Render **antes** do merge na `main`. Depois de um deploy, a verificação rápida é:
+Por isso, ao introduzir uma configuração obrigatória nova, crie a variável no Render **antes** do merge na `main`.
 
-```bash
-curl https://hemotrack-api-3ns9.onrender.com/health
-```
-
-Esperado: `{"status":"UP"}`. Se não responder (descontado o cold start de 30–60s), veja os logs em Render → o serviço → **Logs**.
+O `smoke` cobre só a API. O frontend precisa ser conferido no navegador.
 
 ### Status novo em `StatusRequisicao` (HU08)
 
